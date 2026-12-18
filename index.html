@@ -982,19 +982,17 @@
     refreshPreview();
     bindEvents();
   </script>
-<!-- Окно предложения установки приложения -->
+<!-- Окно с индивидуальной инструкцией под каждый браузер -->
 <div id="installModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
-  <div style="background: #2C4B6E; color: #fff; border: 2px solid #7EFB00; border-radius: 14px; padding: 20px; max-width: 340px; width: 100%; text-align: center; font-family: sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+  <div style="background: #2C4B6E; color: #fff; border: 2px solid #7EFB00; border-radius: 14px; padding: 20px; max-width: 350px; width: 100%; text-align: center; font-family: sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
     <img src="./icon.png" alt="Интегра" style="width: 64px; height: 64px; border-radius: 12px; margin-bottom: 10px;">
-    <h3 style="margin: 0 0 8px; font-size: 19px; color: #7EFB00;">Установить «Интегра»?</h3>
-    <p id="installText" style="margin: 0 0 18px; font-size: 14px; line-height: 1.45; color: #e2e8f0;">
-      Установите приложение на главный экран, чтобы работать без интернета и быстро отправлять отчёты.
-    </p>
-    <button id="confirmInstallBtn" style="width: 100%; padding: 12px; background: #7EFB00; color: #2C4B6E; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 8px;">
-      📲 Установить приложение
+    <h3 id="installTitle" style="margin: 0 0 10px; font-size: 19px; color: #7EFB00;">Установить «Интегра»</h3>
+    <div id="installText" style="margin: 0 0 18px; font-size: 14px; line-height: 1.5; color: #e2e8f0; text-align: left; background: rgba(0,0,0,0.25); padding: 12px; border-radius: 10px;"></div>
+    <button id="confirmInstallBtn" style="display: none; width: 100%; padding: 12px; background: #7EFB00; color: #2C4B6E; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 8px;">
+      📲 Установить в один клик
     </button>
-    <button id="closeInstallBtn" style="width: 100%; padding: 8px; background: transparent; color: #cbd5e1; font-size: 13px; border: none; cursor: pointer;">
-      Продолжить в браузере
+    <button id="closeInstallBtn" style="width: 100%; padding: 10px; background: rgba(255,255,255,0.12); color: #fff; font-size: 14px; border: none; border-radius: 8px; cursor: pointer;">
+      Понятно, закрыть
     </button>
   </div>
 </div>
@@ -1003,57 +1001,143 @@
   (function() {
     let deferredPrompt = null;
     const installModal = document.getElementById('installModal');
+    const installTitle = document.getElementById('installTitle');
+    const installText = document.getElementById('installText');
     const confirmInstallBtn = document.getElementById('confirmInstallBtn');
     const closeInstallBtn = document.getElementById('closeInstallBtn');
-    const installText = document.getElementById('installText');
 
     const ua = window.navigator.userAgent;
     const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    const isIos = /iphone|ipad|ipod/i.test(ua);
-    const isAndroid = /android/i.test(ua);
-    const isInAppBrowser = /Telegram|MAX|WhatsApp|Instagram|VK|Viber|; wv\)/i.test(ua);
 
+    // Если уже запущено с иконки на рабочем столе — окно не показываем
     if (isStandalone) return;
+
+    function getBrowserInstruction() {
+      const isIos = /iphone|ipad|ipod/i.test(ua);
+      const isAndroid = /android/i.test(ua);
+      const isInApp = /Telegram|MAX|WhatsApp|Instagram|VK|Viber|; wv\)/i.test(ua);
+
+      // 1. Встроенный браузер мессенджеров (Telegram, MAX, WhatsApp и др.)
+      if (isInApp) {
+        if (isAndroid) {
+          return {
+            title: 'Откройте в браузере',
+            html: 'Вы открыли ссылку внутри мессенджера — здесь установка заблокирована.<br><br>Нажмите кнопку ниже, чтобы открыть сайт в <b>Google Chrome</b> и установить приложение на экран.',
+            showChromeBtn: true
+          };
+        }
+        return {
+          title: 'Откройте в Safari',
+          html: 'Вы открыли ссылку внутри мессенджера.<br><br>1. Нажмите <b>значок браузера (компас)</b> или <b>три точки</b> в углу экрана.<br>2. Выберите <b>«Открыть в Safari»</b> и добавьте сайт на экран «Домой».',
+          showChromeBtn: false
+        };
+      }
+
+      // 2. iPhone / iPad (Safari и другие браузеры на iOS)
+      if (isIos) {
+        if (/CriOS/i.test(ua)) {
+          return {
+            title: 'Установка в Chrome (iPhone)',
+            html: '1. Нажмите значок <b>«Поделиться»</b> (квадрат со стрелкой вверх) в правом верхнем углу экрана.<br>2. Выберите <b>«На экран „Домой“»</b> → <b>«Добавить»</b>.<br><br><i>Совет: для лучшей работы без интернета на iPhone лучше открыть ссылку через стандартный Safari.</i>',
+            showChromeBtn: false
+          };
+        }
+        return {
+          title: 'Установка на iPhone (Safari)',
+          html: '1. Нажмите кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх) внизу экрана.<br>2. Пролистайте список вниз и выберите <b>«На экран „Домой“»</b>.<br>3. Нажмите <b>«Добавить»</b> в правом верхнем углу.',
+          showChromeBtn: false
+        };
+      }
+
+      // 3. Яндекс Браузер
+      if (/YaBrowser/i.test(ua)) {
+        return {
+          title: 'Установка в Яндекс Браузере',
+          html: '1. Нажмите <b>три точки (⋮)</b> в правом нижнем углу экрана.<br>2. Выберите пункт <b>«Добавить ярлык на экран»</b> (или <b>«Установить приложение»</b>).<br>3. Подтвердите добавление на главный экран.',
+          showChromeBtn: false
+        };
+      }
+
+      // 4. Samsung Internet
+      if (/SamsungBrowser/i.test(ua)) {
+        return {
+          title: 'Установка в Samsung Internet',
+          html: '1. Нажмите <b>три полоски (≡)</b> в правом нижнем углу экрана.<br>2. Нажмите <b>«Добавить страницу на»</b> (значок +).<br>3. Выберите <b>«Главный экран»</b> → <b>«Добавить»</b>.',
+          showChromeBtn: false
+        };
+      }
+
+      // 5. Microsoft Edge
+      if (/EdgA|EdgiOS|Edg/i.test(ua)) {
+        return {
+          title: 'Установка в Microsoft Edge',
+          html: '1. Нажмите <b>три полоски (≡)</b> или <b>три точки</b> внизу экрана.<br>2. Выберите <b>«Добавить на телефон»</b> (или <b>«Установить приложение»</b>).<br>3. Подтвердите установку.',
+          showChromeBtn: false
+        };
+      }
+
+      // 6. Opera
+      if (/OPR|Opera/i.test(ua)) {
+        return {
+          title: 'Установка в Opera',
+          html: '1. Нажмите <b>три точки (⋮)</b> в правом верхнем углу экрана.<br>2. Выберите <b>«На главный экран»</b> (или <b>«Установить»</b>).<br>3. Нажмите <b>«Добавить»</b>.',
+          showChromeBtn: false
+        };
+      }
+
+      // 7. Firefox
+      if (/Firefox|FxiOS/i.test(ua)) {
+        return {
+          title: 'Установка в Firefox',
+          html: '1. Нажмите <b>три точки (⋮)</b> в правом верхнем или нижнем углу.<br>2. Выберите <b>«Установить»</b> или <b>«Добавить на главный экран»</b>.',
+          showChromeBtn: false
+        };
+      }
+
+      // 8. Google Chrome (по умолчанию для Android)
+      if (/Chrome/i.test(ua)) {
+        return {
+          title: 'Установка в Google Chrome',
+          html: '1. Нажмите кнопку <b>«Установить в один клик»</b> ниже (если она доступна).<br>2. Или нажмите <b>три точки (⋮)</b> в правом верхнем углу браузера → <b>«Установить приложение»</b> (или <i>«Добавить на главный экран»</i>).',
+          showChromeBtn: false
+        };
+      }
+
+      // 9. Любой другой редкий браузер
+      return {
+        title: 'Установка приложения',
+        html: '1. Откройте <b>меню браузера</b> (три точки или три полоски в углу экрана).<br>2. Выберите пункт <b>«Установить приложение»</b> или <b>«Добавить на главный экран»</b>.',
+        showChromeBtn: false
+      };
+    }
 
     function showModal() {
       if (sessionStorage.getItem('integra_modal_shown') === 'true') return;
 
-      if (isInAppBrowser) {
-        if (isAndroid) {
-          installText.innerHTML = 'Вы открыли ссылку внутри мессенджера. Нажмите кнопку ниже, чтобы открыть сайт в <b>Google Chrome</b> и установить приложение.';
-          confirmInstallBtn.textContent = '🌐 Открыть в Chrome';
-          confirmInstallBtn.style.display = 'block';
-          confirmInstallBtn.onclick = () => {
-            const cleanUrl = window.location.href.replace(/^https?:\/\//, '');
-            window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
-          };
-        } else {
-          installText.innerHTML = 'Вы открыли ссылку в мессенджере. Нажмите <b>иконку браузера / «Открыть в Safari»</b> в углу экрана, чтобы установить приложение.';
-          confirmInstallBtn.style.display = 'none';
-        }
-        closeInstallBtn.textContent = 'Остаться здесь';
-      } else if (isIos) {
-        installText.innerHTML = 'Чтобы установить приложение на iPhone: нажмите внизу экрана Safari кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх) и выберите <b>«На экран „Домой“»</b>.';
-        confirmInstallBtn.style.display = 'none';
-        closeInstallBtn.textContent = 'Понятно';
-      } else {
-        installText.innerHTML = 'Установите «Интегра» на главный экран, чтобы приложение работало без интернета.';
-        confirmInstallBtn.textContent = '📲 Установить приложение';
+      const info = getBrowserInstruction();
+      installTitle.textContent = info.title;
+      installText.innerHTML = info.html;
+
+      if (info.showChromeBtn) {
+        confirmInstallBtn.textContent = '🌐 Открыть в Chrome';
+        confirmInstallBtn.style.display = 'block';
+        confirmInstallBtn.onclick = () => {
+          const cleanUrl = window.location.href.replace(/^https?:\/\//, '');
+          window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+        };
+      } else if (deferredPrompt) {
+        confirmInstallBtn.textContent = '📲 Установить в один клик';
         confirmInstallBtn.style.display = 'block';
         confirmInstallBtn.onclick = async () => {
-          if (deferredPrompt) {
-            deferredPrompt.prompt();
-            const { outcome } = await deferredPrompt.userChoice;
-            if (outcome === 'accepted') {
-              installModal.style.display = 'none';
-            }
-            deferredPrompt = null;
-          } else {
-            alert('Нажмите на три точки (⋮) в правом верхнем углу браузера и выберите «Установить приложение» или «Добавить на главный экран».');
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
             installModal.style.display = 'none';
           }
+          deferredPrompt = null;
         };
-        closeInstallBtn.textContent = 'Продолжить в браузере';
+      } else {
+        confirmInstallBtn.style.display = 'none';
       }
 
       installModal.style.display = 'flex';
@@ -1062,8 +1146,18 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      sessionStorage.removeItem('integra_modal_shown');
-      showModal();
+      if (installModal.style.display === 'flex') {
+        confirmInstallBtn.textContent = '📲 Установить в один клик';
+        confirmInstallBtn.style.display = 'block';
+        confirmInstallBtn.onclick = async () => {
+          deferredPrompt.prompt();
+          const { outcome } = await deferredPrompt.userChoice;
+          if (outcome === 'accepted') {
+            installModal.style.display = 'none';
+          }
+          deferredPrompt = null;
+        };
+      }
     });
 
     setTimeout(showModal, 500);
