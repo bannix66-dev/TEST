@@ -341,10 +341,6 @@
       }
     }
   </style>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
   <div class="container">
@@ -506,6 +502,7 @@
 
         <div class="actions">
           <button type="button" class="action-btn btn-primary" id="btnShareMax">Поделиться в MAX</button>
+          <button type="button" class="action-btn btn-accent" id="btnExportTxt">Выгрузка в блокнот (.txt)</button>
           <button type="button" class="action-btn btn-secondary" id="btnClear">Очистить поля (кроме Флота и ФИО)</button>
         </div>
 
@@ -556,6 +553,7 @@
       "ООО «Буровые системы»",
       "ООО «СеверСпецГрупп»",
       'ООО "Мегионское управление буровых работ"',
+      'ООО "РН-Бурение"',
       'ООО "Самотлорнефтепромхим"',
       'ООО "Горизонтбурение"',
       'ООО "Спецпромсервис"'
@@ -984,10 +982,101 @@
     refreshPreview();
     bindEvents();
   </script>
+<!-- Окно предложения установки приложения -->
+<div id="installModal" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+  <div style="background: #2C4B6E; color: #fff; border: 2px solid #7EFB00; border-radius: 14px; padding: 20px; max-width: 340px; width: 100%; text-align: center; font-family: sans-serif; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+    <img src="./icon.png" alt="Интегра" style="width: 64px; height: 64px; border-radius: 12px; margin-bottom: 10px;">
+    <h3 style="margin: 0 0 8px; font-size: 19px; color: #7EFB00;">Установить «Интегра»?</h3>
+    <p id="installText" style="margin: 0 0 18px; font-size: 14px; line-height: 1.45; color: #e2e8f0;">
+      Установите приложение на главный экран, чтобы работать без интернета и быстро отправлять отчёты.
+    </p>
+    <button id="confirmInstallBtn" style="width: 100%; padding: 12px; background: #7EFB00; color: #2C4B6E; font-weight: bold; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; margin-bottom: 8px;">
+      📲 Установить приложение
+    </button>
+    <button id="closeInstallBtn" style="width: 100%; padding: 8px; background: transparent; color: #cbd5e1; font-size: 13px; border: none; cursor: pointer;">
+      Продолжить в браузере
+    </button>
+  </div>
+</div>
+
 <script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-  }
+  (function() {
+    let deferredPrompt = null;
+    const installModal = document.getElementById('installModal');
+    const confirmInstallBtn = document.getElementById('confirmInstallBtn');
+    const closeInstallBtn = document.getElementById('closeInstallBtn');
+    const installText = document.getElementById('installText');
+
+    const ua = window.navigator.userAgent;
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIos = /iphone|ipad|ipod/i.test(ua);
+    const isAndroid = /android/i.test(ua);
+    const isInAppBrowser = /Telegram|MAX|WhatsApp|Instagram|VK|Viber|; wv\)/i.test(ua);
+
+    if (isStandalone) return;
+
+    function showModal() {
+      if (sessionStorage.getItem('integra_modal_shown') === 'true') return;
+
+      if (isInAppBrowser) {
+        if (isAndroid) {
+          installText.innerHTML = 'Вы открыли ссылку внутри мессенджера. Нажмите кнопку ниже, чтобы открыть сайт в <b>Google Chrome</b> и установить приложение.';
+          confirmInstallBtn.textContent = '🌐 Открыть в Chrome';
+          confirmInstallBtn.style.display = 'block';
+          confirmInstallBtn.onclick = () => {
+            const cleanUrl = window.location.href.replace(/^https?:\/\//, '');
+            window.location.href = `intent://${cleanUrl}#Intent;scheme=https;package=com.android.chrome;end`;
+          };
+        } else {
+          installText.innerHTML = 'Вы открыли ссылку в мессенджере. Нажмите <b>иконку браузера / «Открыть в Safari»</b> в углу экрана, чтобы установить приложение.';
+          confirmInstallBtn.style.display = 'none';
+        }
+        closeInstallBtn.textContent = 'Остаться здесь';
+      } else if (isIos) {
+        installText.innerHTML = 'Чтобы установить приложение на iPhone: нажмите внизу экрана Safari кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх) и выберите <b>«На экран „Домой“»</b>.';
+        confirmInstallBtn.style.display = 'none';
+        closeInstallBtn.textContent = 'Понятно';
+      } else {
+        installText.innerHTML = 'Установите «Интегра» на главный экран, чтобы приложение работало без интернета.';
+        confirmInstallBtn.textContent = '📲 Установить приложение';
+        confirmInstallBtn.style.display = 'block';
+        confirmInstallBtn.onclick = async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') {
+              installModal.style.display = 'none';
+            }
+            deferredPrompt = null;
+          } else {
+            alert('Нажмите на три точки (⋮) в правом верхнем углу браузера и выберите «Установить приложение» или «Добавить на главный экран».');
+            installModal.style.display = 'none';
+          }
+        };
+        closeInstallBtn.textContent = 'Продолжить в браузере';
+      }
+
+      installModal.style.display = 'flex';
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      sessionStorage.removeItem('integra_modal_shown');
+      showModal();
+    });
+
+    setTimeout(showModal, 500);
+
+    closeInstallBtn.addEventListener('click', () => {
+      sessionStorage.setItem('integra_modal_shown', 'true');
+      installModal.style.display = 'none';
+    });
+
+    window.addEventListener('appinstalled', () => {
+      installModal.style.display = 'none';
+    });
+  })();
 </script>
 </body>
 </html>
