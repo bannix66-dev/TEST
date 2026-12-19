@@ -1,4 +1,4 @@
-const CACHE_NAME = 'integra-app-v3';
+const CACHE_NAME = 'integra-app-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -29,26 +29,32 @@ self.addEventListener('fetch', (event) => {
   const isHtml = event.request.mode === 'navigate' || event.request.url.endsWith('index.html');
 
   event.respondWith(
-    fetch(event.request, { cache: 'no-store' })
-      .then(async (response) => {
-        const copy = response.clone();
-        const cache = await caches.open(CACHE_NAME);
+    caches.open(CACHE_NAME).then(async (cache) => {
+      // 1. Сначала мгновенно берем файл из кэша телефона (если он там есть)
+      const cached = await cache.match(event.request);
 
-        if (isHtml) {
-          const cached = await cache.match(event.request);
-          if (cached) {
-            const oldText = await cached.text();
-            const newText = await response.clone().text();
-            if (oldText !== newText) {
-              const clientsList = await self.clients.matchAll({ type: 'window' });
-              clientsList.forEach((client) => client.postMessage({ type: 'RELOAD' }));
+      // 2. Параллельно в фоне идем на GitHub проверять свежую версию
+      const networkFetch = fetch(event.request, { cache: 'no-store' })
+        .then(async (response) => {
+          if (response && response.status === 200) {
+            // Если обновился HTML и он отличается от старого — сообщаем странице
+            if (isHtml && cached) {
+              const oldText = await cached.clone().text();
+              const newText = await response.clone().text();
+              if (oldText !== newText) {
+                const clientsList = await self.clients.matchAll({ type: 'window' });
+                clientsList.forEach((client) => client.postMessage({ type: 'RELOAD' }));
+              }
             }
+            // Сохраняем новую версию в кэш для следующего запуска
+            await cache.put(event.request, response.clone());
           }
-        }
+          return response;
+        })
+        .catch(() => null); // Если интернета нет — просто молчим
 
-        await cache.put(event.request, copy);
-        return response;
-      })
-      .catch(() => caches.match(event.request))
+      // Отдаем кэш сразу (за 0.05 сек), а сеть ждем только при самом первом запуске
+      return cached || networkFetch;
+    })
   );
 });
