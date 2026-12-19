@@ -1,1550 +1,712 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Отчет по работе — ИНТЕГРА (v41)</title>
-  <link rel="icon" type="image/png" href="icon.png" />
-  <style>
-    :root {
-      --navy: #334E6D;
-      --navy-dark: #1F3248;
-      --navy-tint: #E6ECF3;
-      --lime: #91F11F;
-      --lime-dark: #73CC12;
-      --lime-tint: #F1FDE0;
-      --lime-border: #AEE858;
-      --bg: #E8EEF4;
-      --surface: #FFFFFF;
-      --text: #182433;
-      --text-muted: #526378;
-      --border: #C3D0DF;
-      --radius-lg: 12px;
-      --radius-md: 8px;
-      --radius-sm: 6px;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 16px 12px 36px;
-      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.4;
-      min-height: 100vh;
-    }
-
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-    }
-
-    .card {
-      background: var(--surface);
-      border-radius: var(--radius-lg);
-      padding: 0 0 20px;
-      box-shadow: 0 8px 24px rgba(31, 50, 72, 0.14);
-      border: 2px solid var(--navy);
-      overflow: hidden;
-    }
-
-    .header-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      width: 100%;
-      padding: 14px 16px;
-      background: var(--navy);
-      border-bottom: 4px solid var(--lime);
-    }
-
-    .header-spacer {
-      width: 96px;
-      flex-shrink: 0;
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .header-title {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--surface);
-      text-align: center;
-      flex: 1 1 auto;
-    }
-
-    .header-clear-btn {
-      flex-shrink: 0;
-      padding: 6px 10px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--lime);
-      background: rgba(255, 255, 255, 0.12);
-      color: var(--surface);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 700;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
-    }
-
-    .header-clear-btn:hover {
-      background: var(--lime);
-      color: var(--navy-dark);
-    }
-
-    .form-body {
-      padding: 8px 20px 0;
-    }
-
-    .field-group {
-      margin-top: 12px;
-    }
-
-    label {
-      display: block;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--navy-dark);
-      margin-bottom: 4px;
-    }
-
-    .sub-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--navy-dark);
-      margin-bottom: 3px;
-    }
-
-    .hint-inline {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-muted);
-      margin-top: 3px;
-    }
-
-    input[type="text"],
-    textarea,
-    select {
-      width: 100%;
-      height: 33px;
-      padding: 0 11px;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--text);
-      background: var(--navy-tint);
-      border: 1.5px solid var(--border);
-      border-bottom: 3px solid var(--navy);
-      border-radius: var(--radius-sm);
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
-    }
-
-    textarea.auto-grow {
-      width: 100% !important;
-      max-width: 100% !important;
-      box-sizing: border-box !important;
-      height: 33px;
-      min-height: 33px;
-      padding: 6px 11px;
-      line-height: 1.35;
-      resize: none;
-      overflow-x: hidden;
-      overflow-y: hidden;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-      white-space: pre-wrap;
-      display: block;
-    }
-
-    input::placeholder,
-    textarea::placeholder {
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-
-    select.placeholder-selected {
-      color: var(--text-muted);
-      font-weight: 400;
-    }
-
-    select.placeholder-selected option {
-      color: var(--text);
-      font-weight: 500;
-    }
-
-    input:hover,
-    textarea:hover,
-    select:hover {
-      background: var(--lime-tint);
-      border-color: var(--lime-border);
-    }
-
-    input:focus,
-    textarea:focus,
-    select:focus {
-      background: var(--surface);
-      border-color: var(--navy);
-      border-bottom: 3px solid var(--lime-dark);
-      box-shadow: 0 0 0 3px rgba(145, 241, 31, 0.45);
-    }
-
-    input:disabled,
-    textarea:disabled,
-    textarea[aria-disabled="true"] {
-      background: #FAFBFD;
-      color: #C4CBD4;
-      border-color: #F0F3F6;
-      border-bottom-color: #E6EAF0;
-      cursor: not-allowed;
-      opacity: 0.96;
-      pointer-events: none;
-      user-select: none;
-      -webkit-user-select: none;
-      box-shadow: inset 0 1px 1px rgba(15, 23, 42, 0.02);
-    }
-
-    input:disabled:hover,
-    textarea:disabled:hover,
-    textarea[aria-disabled="true"]:hover {
-      background: #FAFBFD;
-      border-color: #F0F3F6;
-    }
-
-    .field-group.is-hidden-field {
-      display: none;
-    }
-
-    .row-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-
-    .row-3 {
-      display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr;
-      gap: 10px;
-    }
-
-    .radio-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 7px 10px;
-      background: var(--navy-tint);
-      border: 1.5px solid var(--border);
-      border-left: 4px solid var(--navy);
-      border-radius: var(--radius-sm);
-    }
-
-    .radio-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 10px;
-      border-radius: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--navy-dark);
-      cursor: pointer;
-      user-select: none;
-      margin: 0;
-    }
-
-    .radio-item input[type="radio"] {
-      width: 15px;
-      height: 15px;
-      accent-color: var(--navy);
-      cursor: pointer;
-      margin: 0;
-    }
-
-    .ckod-row {
-      align-items: flex-end;
-    }
-
-    .ckod-return-wrap {
-      flex: 1 1 160px;
-      min-width: 140px;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .ckod-return-wrap .sub-label {
-      margin-bottom: 0;
-      font-size: 12px;
-    }
-
-    .ckod-return-inline {
-      width: 100%;
-      height: 34px !important;
-      padding: 0 10px !important;
-      font-size: 13px !important;
-    }
-
-    .actions {
-      margin-top: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    button.action-btn {
-      width: 100%;
-      border-radius: var(--radius-sm);
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: background-color 0.15s ease, transform 0.08s ease;
-    }
-
-    button:active {
-      transform: scale(0.992);
-    }
-
-    .btn-primary {
-      height: 46px;
-      font-size: 15px;
-      background: var(--navy);
-      color: var(--surface);
-      border: 2px solid var(--navy-dark);
-    }
-
-    .btn-primary:hover {
-      background: var(--navy-dark);
-    }
-
-    .btn-secondary {
-      height: 40px;
-      font-weight: 600;
-      background: var(--navy-tint);
-      color: var(--navy-dark);
-      border: 1.5px solid var(--navy);
-    }
-
-    .btn-secondary:hover {
-      background: var(--lime-tint);
-      border-color: var(--lime-dark);
-    }
-
-    .preview-box {
-      display: block !important;
-      visibility: visible !important;
-      margin-top: 16px;
-      padding: 12px 14px;
-      background: var(--navy-tint);
-      border: 1.5px solid var(--navy);
-      border-left: 5px solid var(--lime);
-      border-radius: var(--radius-md);
-    }
-
-    .preview-title {
-      display: inline-block;
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--surface);
-      background: var(--navy);
-      padding: 2px 8px;
-      border-radius: 4px;
-      margin-bottom: 8px;
-    }
-
-    pre {
-      margin: 0;
-      white-space: pre-wrap;
-      word-break: break-word;
-      font-family: "Cascadia Code", "Consolas", ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      color: var(--text);
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: 20px;
-      transform: translateX(-50%);
-      background: var(--navy);
-      color: var(--surface);
-      padding: 10px 16px;
-      border-radius: var(--radius-md);
-      border: 2px solid var(--lime);
-      box-shadow: 0 8px 20px rgba(31, 50, 72, 0.25);
-      font-size: 13px;
-      font-weight: 600;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-      z-index: 100;
-      max-width: 90vw;
-      text-align: center;
-    }
-
-    .toast.show {
-      opacity: 1;
-    }
-
-    .row-2 > div,
-    .row-3 > div {
-      min-width: 0;
-    }
-
-    @media (max-width: 540px) {
-      .row-2 {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 6px;
-      }
-      .row-2 .field-group {
-        margin-top: 10px;
-      }
-      .row-2 select,
-      .row-2 input[type="text"] {
-        padding: 0 7px;
-        font-size: 12.5px;
-      }
-      .row-2 label {
-        font-size: 11.5px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .row-3 {
-        grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.85fr) minmax(0, 1.15fr);
-        gap: 6px;
-      }
-      .row-3 select,
-      .row-3 input[type="text"] {
-        padding: 0 7px;
-        font-size: 12.5px;
-      }
-      .row-3 .sub-label {
-        font-size: 11px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-    }
-
-    .install-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      background: var(--lime-tint);
-      border-bottom: 2px solid var(--lime-border);
-      color: var(--navy-dark);
-      font-size: 13px;
-      font-weight: 600;
-    }
-
-    .install-banner.show {
-      display: flex;
-    }
-
-    .install-banner-actions {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .install-btn {
-      padding: 6px 12px;
-      border-radius: var(--radius-sm);
-      border: 1.5px solid var(--navy-dark);
-      background: var(--navy);
-      color: var(--surface);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .install-dismiss {
-      padding: 6px 8px;
-      border-radius: var(--radius-sm);
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-muted);
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .ios-modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 26, 40, 0.6);
-      display: none;
-      align-items: flex-end;
-      justify-content: center;
-      padding: 14px;
-      z-index: 200;
-    }
-
-    .ios-modal-backdrop.show {
-      display: flex;
-    }
-
-    .ios-modal {
-      width: 100%;
-      max-width: 520px;
-      background: var(--surface);
-      border: 2px solid var(--navy);
-      border-top: 5px solid var(--lime);
-      border-radius: var(--radius-lg);
-      padding: 16px 18px;
-      box-shadow: 0 14px 36px rgba(15, 26, 40, 0.35);
-    }
-
-    .ios-modal-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--navy-dark);
-      margin: 0 0 8px;
-    }
-
-    .ios-modal-steps {
-      margin: 0 0 14px;
-      padding-left: 18px;
-      font-size: 13px;
-      color: var(--text);
-    }
-
-    .ios-modal-steps li {
-      margin-bottom: 6px;
-    }
-  
-    @media (display-mode: standalone) {
-      #installBanner {
-        display: none !important;
-      }
-    }
-  </style>
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-</head>
-<body>
-  <div class="container">
-    <div class="card">
-      <div class="header-bar">
-        <h1 class="header-title">ОТЧЕТ О РАБОТЕ</h1>
-      </div>
-
-      <div class="install-banner" id="installBanner" role="region" aria-label="Установка приложения">
-        <span id="installBannerText">Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.</span>
-        <div class="install-banner-actions">
-          <button type="button" class="install-btn" id="installBannerBtn">Установить</button>
-          <button type="button" class="install-dismiss" id="installDismissBtn" aria-label="Закрыть">✕</button>
-        </div>
-      </div>
-      <div class="form-body">
-        <div class="field-group">
-          <label for="fleet">Флот (запоминается):</label>
-          <select id="fleet" aria-label="Флот"></select>
-        </div>
-
-        <div class="field-group">
-          <label for="customer">Заказчик:</label>
-          <select id="customer" aria-label="Заказчик"></select>
-        </div>
-
-        <div class="field-group">
-          <label for="master">Ф.И.О. мастера (запоминается):</label>
-          <input id="master" type="text" autocapitalize="words" placeholder="Фамилия И.О." autocomplete="off" />
-        </div>
-
-        <div class="field-group">
-          <label for="field">Месторождение:</label>
-          <input id="field" type="text" placeholder="" />
-        </div>
-
-        <div class="field-group">
-          <label for="contractor">Подрядчик по бурению:</label>
-          <select id="contractor" aria-label="Подрядчик по бурению"></select>
-        </div>
-
-        <div class="row-2">
-          <div class="field-group">
-            <label for="pad">Куст:</label>
-            <input id="pad" type="text" placeholder="№ куста" />
-          </div>
-          <div class="field-group">
-            <label for="well">Скважина:</label>
-            <input id="well" type="text" placeholder="№ скважины" />
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label for="operation">Что цементируем?</label>
-          <select id="operation" aria-label="Что цементируем?"></select>
-        </div>
-
-        <div class="field-group">
-          <label for="depth">Забой:</label>
-          <input id="depth" type="text" placeholder="" class="decimal-field" />
-        </div>
-
-        <div class="row-2">
-          <div class="field-group">
-            <label for="pr">Рр (Атм):</label>
-            <input id="pr" type="text" inputmode="decimal" placeholder="" class="decimal-field" />
-          </div>
-          <div class="field-group">
-            <label for="pstop">Рстоп (Атм):</label>
-            <input id="pstop" type="text" inputmode="decimal" placeholder="" class="decimal-field" />
-          </div>
-        </div>
-
-        <div class="row-2">
-          <div class="field-group">
-            <label for="vPlan">Vпр. план (м³):</label>
-            <input id="vPlan" type="text" inputmode="decimal" placeholder="" class="decimal-field" />
-          </div>
-          <div class="field-group">
-            <label for="vFact">Vпр. факт (м³):</label>
-            <input id="vFact" type="text" inputmode="decimal" placeholder="" class="decimal-field" />
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label>Циркуляция:</label>
-          <div class="radio-row">
-            <label class="radio-item"><input type="radio" name="circulation" value="+" checked /> +</label>
-            <label class="radio-item"><input type="radio" name="circulation" value="-" /> -</label>
-            <label class="radio-item"><input type="radio" name="circulation" value="частичная" /> частичная</label>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label>Цкод:</label>
-          <div class="radio-row ckod-row">
-            <label class="radio-item"><input type="radio" name="ckod" value="+" checked /> +</label>
-            <label class="radio-item"><input type="radio" name="ckod" value="-" /> -</label>
-            <div class="ckod-return-wrap">
-              <label for="ckodReturnVol" class="sub-label">Возврат</label>
-              <input
+<!DOCTYPE html><html lang="ru"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Отчет по работе — ИНТЕГРА (v41)</title><link rel="icon" type="image/png" href="icon.png" /><style>:root{--navy:#334E6D;--navy-dark:#1F3248;--navy-tint:#E6ECF3;--lime:#91F11F;--lime-dark:#73CC12;--lime-tint:#F1FDE0;--lime-border:#AEE858;--bg:#E8EEF4;--surface:#FFFFFF;--text:#182433;--text-muted:#526378;--border:#C3D0DF;--radius-lg:12px;--radius-md:8px;--radius-sm:6px;}*{box-sizing:border-box;}body{margin:0;padding:16px 12px 36px;font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.4;min-height:100vh;}.container{max-width:680px;margin:0 auto;}.card{background:var(--surface);border-radius:var(--radius-lg);padding:0 0 20px;box-shadow:0 8px 24px rgba(31,50,72,0.14);border:2px solid var(--navy);overflow:hidden;}.header-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px 16px;background:var(--navy);border-bottom:4px solid var(--lime);}.header-title{margin:0;font-size:18px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--surface);text-align:center;flex:1 1 auto;}.form-body{padding:8px 20px 0;}.field-group{margin-top:12px;}label{display:block;font-size:13px;font-weight:700;color:var(--navy-dark);margin-bottom:4px;}.sub-label{display:block;font-size:12px;font-weight:600;color:var(--navy-dark);margin-bottom:3px;}.hint-inline{font-size:12px;font-weight:500;color:var(--text-muted);margin-top:3px;}input[type="text"],textarea,select{width:100%;height:33px;padding:0 11px;font-family:inherit;font-size:14px;font-weight:500;color:var(--text);background:var(--navy-tint);border:1.5px solid var(--border);border-bottom:3px solid var(--navy);border-radius:var(--radius-sm);outline:none;transition:border-color 0.15s ease,box-shadow 0.15s ease,background-color 0.15s ease;}textarea.auto-grow{width:100% !important;max-width:100% !important;box-sizing:border-box !important;height:33px;min-height:33px;padding:6px 11px;line-height:1.35;resize:none;overflow-x:hidden;overflow-y:hidden;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap;display:block;}input::placeholder,textarea::placeholder{color:var(--text-muted);font-weight:400;}select.placeholder-selected{color:var(--text-muted);font-weight:400;}select.placeholder-selected option{color:var(--text);font-weight:500;}input:hover,textarea:hover,select:hover{background:var(--lime-tint);border-color:var(--lime-border);}input:focus,textarea:focus,select:focus{background:var(--surface);border-color:var(--navy);border-bottom:3px solid var(--lime-dark);box-shadow:0 0 0 3px rgba(145,241,31,0.45);}input:disabled,textarea:disabled,textarea[aria-disabled="true"]{background:#FAFBFD;color:#C4CBD4;border-color:#F0F3F6;border-bottom-color:#E6EAF0;cursor:not-allowed;opacity:0.96;pointer-events:none;user-select:none;-webkit-user-select:none;box-shadow:inset 0 1px 1px rgba(15,23,42,0.02);}input:disabled:hover,textarea:disabled:hover,textarea[aria-disabled="true"]:hover{background:#FAFBFD;border-color:#F0F3F6;}.field-group.is-hidden-field{display:none;}.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}.row-3{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;}.radio-row{display:flex;flex-wrap:wrap;gap:8px;padding:7px 10px;background:var(--navy-tint);border:1.5px solid var(--border);border-left:4px solid var(--navy);border-radius:var(--radius-sm);}.radio-item{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--border);font-size:14px;font-weight:600;color:var(--navy-dark);cursor:pointer;user-select:none;margin:0;}.radio-item input[type="radio"]{width:15px;height:15px;accent-color:var(--navy);cursor:pointer;margin:0;}.ckod-row{align-items:flex-end;}.ckod-return-wrap{flex:1 1 160px;min-width:140px;display:flex;flex-direction:column;gap:2px;}.ckod-return-wrap .sub-label{margin-bottom:0;font-size:12px;}.ckod-return-inline{width:100%;height:34px !important;padding:0 10px !important;font-size:13px !important;}.actions{margin-top:22px;display:flex;flex-direction:column;gap:10px;}button.action-btn{width:100%;border-radius:var(--radius-sm);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background-color 0.15s ease,transform 0.08s ease;}button:active{transform:scale(0.992);}.btn-primary{height:46px;font-size:15px;background:var(--navy);color:var(--surface);border:2px solid var(--navy-dark);}.btn-primary:hover{background:var(--navy-dark);}.btn-secondary{height:40px;font-weight:600;background:var(--navy-tint);color:var(--navy-dark);border:1.5px solid var(--navy);}.btn-secondary:hover{background:var(--lime-tint);border-color:var(--lime-dark);}.preview-box{display:block !important;visibility:visible !important;margin-top:16px;padding:12px 14px;background:var(--navy-tint);border:1.5px solid var(--navy);border-left:5px solid var(--lime);border-radius:var(--radius-md);}.preview-title{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--surface);background:var(--navy);padding:2px 8px;border-radius:4px;margin-bottom:8px;}pre{margin:0;white-space:pre-wrap;word-break:break-word;font-family:"Cascadia Code","Consolas",ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;color:var(--text);}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--navy);color:var(--surface);padding:10px 16px;border-radius:var(--radius-md);border:2px solid var(--lime);box-shadow:0 8px 20px rgba(31,50,72,0.25);font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity 0.2s ease;z-index:100;max-width:90vw;text-align:center;}.toast.show{opacity:1;}.row-2 > div,.row-3 > div{min-width:0;}@media (max-width:540px){.row-2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;}.row-2 .field-group{margin-top:10px;}.row-2 select,.row-2 input[type="text"]{padding:0 7px;font-size:12.5px;}.row-2 label{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.row-3{grid-template-columns:minmax(0,1.05fr) minmax(0,0.85fr) minmax(0,1.15fr);gap:6px;}.row-3 select,.row-3 input[type="text"]{padding:0 7px;font-size:12.5px;}.row-3 .sub-label{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}}.install-banner{display:none;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:var(--lime-tint);border-bottom:2px solid var(--lime-border);color:var(--navy-dark);font-size:13px;font-weight:600;}.install-banner.show{display:flex;}.install-banner-actions{display:flex;align-items:center;gap:6px;flex-shrink:0;}.install-btn{padding:6px 12px;border-radius:var(--radius-sm);border:1.5px solid var(--navy-dark);background:var(--navy);color:var(--surface);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}.install-dismiss{padding:6px 8px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text-muted);font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;}.ios-modal-backdrop{position:fixed;inset:0;background:rgba(15,26,40,0.6);display:none;align-items:flex-end;justify-content:center;padding:14px;z-index:200;}.ios-modal-backdrop.show{display:flex;}.ios-modal{width:100%;max-width:520px;background:var(--surface);border:2px solid var(--navy);border-top:5px solid var(--lime);border-radius:var(--radius-lg);padding:16px 18px;box-shadow:0 14px 36px rgba(15,26,40,0.35);}.ios-modal-title{font-size:15px;font-weight:700;color:var(--navy-dark);margin:0 0 8px;}.ios-modal-steps{margin:0 0 14px;padding-left:18px;font-size:13px;color:var(--text);}.ios-modal-steps li{margin-bottom:6px;}</style><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"></head><body><div class="container"><div class="card"><div class="header-bar"><h1 class="header-title">ОТЧЕТ О РАБОТЕ</h1></div><div class="install-banner" id="installBanner" role="region" aria-label="Установка приложения"><span id="installBannerText">Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.</span><div class="install-banner-actions"><button type="button" class="install-btn" id="installBannerBtn">Установить</button><button type="button" class="install-dismiss" id="installDismissBtn" aria-label="Закрыть">✕</button></div></div><div class="form-body"><div class="field-group"><label for="fleet">Флот (запоминается):</label><select id="fleet" aria-label="Флот"></select></div><div class="field-group"><label for="customer">Заказчик:</label><select id="customer" aria-label="Заказчик"></select></div><div class="field-group"><label for="master">Ф.И.О. мастера (запоминается):</label><input id="master" type="text" autocapitalize="words" placeholder="Фамилия И.О." autocomplete="off" /></div><div class="field-group"><label for="field">Месторождение:</label><input id="field" type="text" placeholder="" /></div><div class="field-group"><label for="contractor">Подрядчик по бурению:</label><select id="contractor" aria-label="Подрядчик по бурению"></select></div><div class="row-2"><div class="field-group"><label for="pad">Куст:</label><input id="pad" type="text" placeholder="№ куста" /></div><div class="field-group"><label for="well">Скважина:</label><input id="well" type="text" placeholder="№ скважины" /></div></div><div class="field-group"><label for="operation">Что цементируем?</label><select id="operation" aria-label="Что цементируем?"></select></div><div class="field-group"><label for="depth">Забой:</label><input id="depth" type="text" placeholder="" class="decimal-field" /></div><div class="row-2"><div class="field-group"><label for="pr">Рр (Атм):</label><input id="pr" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div><div class="field-group"><label for="pstop">Рстоп (Атм):</label><input id="pstop" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div></div><div class="row-2"><div class="field-group"><label for="vPlan">Vпр. план (м³):</label><input id="vPlan" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div><div class="field-group"><label for="vFact">Vпр. факт (м³):</label><input id="vFact" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div></div><div class="field-group"><label>Циркуляция:</label><div class="radio-row"><label class="radio-item"><input type="radio" name="circulation" value="+" checked /> +</label><label class="radio-item"><input type="radio" name="circulation" value="-" /> -</label><label class="radio-item"><input type="radio" name="circulation" value="частичная" /> частичная</label></div></div><div class="field-group"><label>Цкод:</label><div class="radio-row ckod-row"><label class="radio-item"><input type="radio" name="ckod" value="+" checked /> +</label><label class="radio-item"><input type="radio" name="ckod" value="-" /> -</label><div class="ckod-return-wrap"><label for="ckodReturnVol" class="sub-label">Возврат</label><input
                 id="ckodReturnVol"
                 type="text"
                 inputmode="decimal"
                 placeholder="м³"
                 class="decimal-field ckod-return-inline"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label>Выход:</label>
-          <div class="row-3">
-            <div>
-              <label for="ocrType" class="sub-label">Тип</label>
-              <select id="ocrType" aria-label="Тип выхода">
-                <option value="ОЦР">ОЦР</option>
-                <option value="Солевой">Солевой</option>
-                <option value="Хим.буфер">Хим.буфер</option>
-              </select>
-            </div>
-            <div>
-              <label for="ocrVol" class="sub-label">Объем</label>
-              <input id="ocrVol" type="text" inputmode="decimal" placeholder="" class="decimal-field" />
-            </div>
-            <div>
-              <label for="ocrDens" class="sub-label">Плотность</label>
-              <input id="ocrDens" type="text" inputmode="decimal" placeholder="г/см³" class="decimal-field" />
-            </div>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label for="timeStart">Время начала (дд.мм.гггг чч:мм):</label>
-          <input id="timeStart" type="text" inputmode="numeric" placeholder="" class="datetime-field" />
-          <div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div>
-        </div>
-
-        <div class="field-group">
-          <label for="timeEnd">Время окончания (дд.мм.гггг чч:мм):</label>
-          <input id="timeEnd" type="text" inputmode="numeric" placeholder="" class="datetime-field" />
-          <div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div>
-        </div>
-
-        <div class="field-group">
-          <label>Отклонения:</label>
-          <div class="radio-row">
-            <label class="radio-item"><input type="radio" name="deviations" value="нет" checked /> нет</label>
-            <label class="radio-item"><input type="radio" name="deviations" value="да" /> да</label>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label for="devComment">Комментарий отклонения:</label>
-          <textarea id="devComment" class="auto-grow" rows="1" placeholder=""></textarea>
-        </div>
-
-        <div class="field-group">
-          <label for="npv">НПВ (часы,минуты):</label>
-          <input id="npv" type="text" inputmode="decimal" value="0" placeholder="" class="npv-field" />
-          <div class="hint-inline">Формат часы,минуты (при значении 0 комментарий НПВ неактивен)</div>
-        </div>
-
-        <div class="field-group">
-          <label for="npvComment">Комментарий НПВ:</label>
-          <textarea id="npvComment" class="auto-grow" rows="1" placeholder=""></textarea>
-        </div>
-
-        <div class="actions">
-          <button type="button" class="action-btn btn-primary" id="btnShareMax">ПОДЕЛИТЬСЯ ОТЧЕТОМ</button>
-          <button type="button" class="action-btn btn-secondary" id="btnClear">Очистить поля (кроме Флота и ФИО)</button>
-        </div>
-
-        <div class="preview-box">
-          <div class="preview-title">Предпросмотр текста отчета</div>
-          <pre id="previewText"></pre>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-  <div class="ios-modal-backdrop" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosModalTitle">
-    <div class="ios-modal">
-      <h2 class="ios-modal-title" id="iosModalTitle">Как установить на рабочий стол iPhone / iPad</h2>
-      <ol class="ios-modal-steps">
-        <li>Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) в панели Safari.</li>
-        <li>Прокрутите список вниз и выберите <strong>«На экран «Домой»»</strong>.</li>
-        <li>Нажмите <strong>«Добавить»</strong> в правом верхнем углу.</li>
-      </ol>
-      <button type="button" class="action-btn btn-primary" id="iosModalCloseBtn">Понятно</button>
-    </div>
-  </div>
-
-  <script>
-    const FLEETS = [
-      "4", "7", "8", "10", "11", "12", "15", "18",
-      "24", "25", "26", "27", "28", "29", "30", "31", "33"
-    ];
-
-    const OPERATIONS = [
-      "102", "114", "146", "146x140", "168", "168x114",
-      "178", "178x140", "245", "245x178", "324",
-      "LOT", "Активация", "Встречное", "РИР", "УЦМ"
-    ];
-
-    const CUSTOMERS = [
-      "ООО «Тюменнефтегаз»",
-      "ПАО «Славнефть-Мегионнефтегаз»",
-      "ООО «РН-Юганскнефтегаз»",
-      "ООО «РН-Уватнефтегаз»",
-      "ООО «РН-Няганьнефтегаз»",
-      "ООО «Лукойл-Западная Сибирь»",
-      "ООО «Мессояханефтегаз»",
-      "ООО «Югра-Нефтепром»"
-    ];
-
-    const CONTRACTORS = [
-      "ООО «Газпром бурение»",
-      "ООО «РН‑Бурение»",
-      "ООО «Русгазбурение»",
-      "ООО «БКЕ»",
-      "ООО «Бурсервис»",
-      "АО «Технологии ОФС»",
-      "АО «ССК» (Сибирская сервисная компания)",
-      "ООО «НСХ Азия Дриллинг»",
-      "ООО «ЭНГС» (Энергия нефтегазового сервиса)",
-      "ООО «Интегра‑Бурение»",
-      "ООО «Нафтагаз‑Бурение»",
-      "ООО НПП «Бурение»",
-      "ООО НПП «Буринтех»",
-      "ООО «Сервисная компания „ПетроАльянс“»",
-      "ООО «Татбурнефть»",
-      "ООО «КСА Дойтаг Раша»",
-      "ООО «Эльбрус Дриллинг»",
-      "ООО «Новоуренгойская буровая компания» (НУБК)",
-      "ООО «Гольфстрим»",
-      "ООО «Руссинтеграл‑Бурение»",
-      "ООО «Руссинтеграл‑Пионер»",
-      "ООО «Буровые системы»",
-      "ООО «СеверСпецГрупп»",
-      'ООО "Мегионское управление буровых работ"',
-      'ООО "Самотлорнефтепромхим"',
-      'ООО "Горизонтбурение"',
-      'ООО "сервис"'
-    ];
-
-    const STORAGE_FLEET = "oilfield_saved_fleet";
-    const STORAGE_MASTER = "oilfield_saved_master";
-    const STORAGE_CUSTOMER = "oilfield_saved_customer";
-    const STORAGE_CONTRACTOR = "oilfield_saved_contractor";
-
-    const els = {
-      fleet: document.getElementById("fleet"),
-      customer: document.getElementById("customer"),
-      master: document.getElementById("master"),
-      field: document.getElementById("field"),
-      contractor: document.getElementById("contractor"),
-      pad: document.getElementById("pad"),
-      well: document.getElementById("well"),
-      operation: document.getElementById("operation"),
-      depth: document.getElementById("depth"),
-      pr: document.getElementById("pr"),
-      pstop: document.getElementById("pstop"),
-      vPlan: document.getElementById("vPlan"),
-      vFact: document.getElementById("vFact"),
-      ckodReturnVol: document.getElementById("ckodReturnVol"),
-      ocrType: document.getElementById("ocrType"),
-      ocrVol: document.getElementById("ocrVol"),
-      ocrDens: document.getElementById("ocrDens"),
-      timeStart: document.getElementById("timeStart"),
-      timeEnd: document.getElementById("timeEnd"),
-      devComment: document.getElementById("devComment"),
-      npv: document.getElementById("npv"),
-      npvComment: document.getElementById("npvComment"),
-      previewText: document.getElementById("previewText"),
-      toast: document.getElementById("toast")
-    };
-
-    function showToast(message) {
-      els.toast.textContent = message;
-      els.toast.classList.add("show");
-      clearTimeout(showToast._timer);
-      showToast._timer = setTimeout(() => {
-        els.toast.classList.remove("show");
-      }, 2400);
-    }
-
-    function populateFleets() {
-      els.fleet.innerHTML = "";
-      FLEETS.forEach((num) => {
-        const opt = document.createElement("option");
-        opt.value = num;
-        opt.textContent = num;
-        els.fleet.appendChild(opt);
-      });
-    }
-
-    function populateOperations() {
-      els.operation.innerHTML = "";
-      const emptyOpt = document.createElement("option");
-      emptyOpt.value = "";
-      emptyOpt.textContent = "";
-      els.operation.appendChild(emptyOpt);
-
-      const OPERATION_LABELS = {
-        "LOT": "LOT (тест на утечку)"
-      };
-      OPERATIONS.forEach((item) => {
-        const opt = document.createElement("option");
-        opt.value = item;
-        opt.textContent = OPERATION_LABELS[item] || item;
-        els.operation.appendChild(opt);
-      });
-      els.operation.selectedIndex = 0;
-    }
-
-    function populateCustomers() {
-      els.customer.innerHTML = "";
-      const placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = "Выберите заказчика";
-      els.customer.appendChild(placeholder);
-      CUSTOMERS.forEach((name) => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        els.customer.appendChild(opt);
-      });
-      els.customer.selectedIndex = 0;
-    }
-
-    function populateContractors() {
-      els.contractor.innerHTML = "";
-      const placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = "Выберите подрядчика";
-      els.contractor.appendChild(placeholder);
-      CONTRACTORS.forEach((name) => {
-        const opt = document.createElement("option");
-        opt.value = name;
-        opt.textContent = name;
-        els.contractor.appendChild(opt);
-      });
-      els.contractor.selectedIndex = 0;
-    }
-
-    function sanitizeDigitsOnly(val) {
-      if (!val) return "";
-      return val.replace(/\D/g, "");
-    }
-
-    function normalizeDecimalComma(val) {
-      if (!val) return "";
-      return val.trim().replace(/\./g, ",");
-    }
-
-    // Строгий формат: Фамилия И.О. (Фамилия с большой, пробел, И с большой, точка, О с большой без пробелов между И.О)
-    function formatMasterFio(val) {
-      if (!val) return "";
-      // Оставляем только буквы, пробелы, дефисы и точки
-      let s = val.replace(/[^а-яА-ЯёЁa-zA-Z\s.\-]/g, "");
-      // Убираем ведущие пробелы
-      s = s.replace(/^\s+/, "");
-      // Убираем пробел между инициалами (например "И. О" -> "И.О")
-      s = s.replace(/([а-яА-ЯёЁa-zA-Z])\.\s+([а-яА-ЯёЁa-zA-Z])/g, "$1.$2");
-
-      // Если есть пробел, разделяем на Фамилию и Инициалы
-      const spaceIdx = s.indexOf(" ");
-      if (spaceIdx === -1) {
-        // Вводится только фамилия: первая буква заглавная, остальные строчные (с учетом дефиса)
-        return s.split("-").map(part =>
-          part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""
-        ).join("-");
-      }
-
-      const rawSurname = s.slice(0, spaceIdx);
-      const surname = rawSurname.split("-").map(part =>
-        part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""
-      ).join("-");
-
-      // Из оставшейся части извлекаем только буквы для инициалов
-      const restLetters = s.slice(spaceIdx + 1).replace(/[^а-яА-ЯёЁa-zA-Z]/g, "").toUpperCase();
-
-      if (restLetters.length === 0) {
-        return surname + " ";
-      }
-      if (restLetters.length === 1) {
-        // Если пользователь уже ввел точку или ввел одну букву
-        const hasDot = s.slice(spaceIdx + 1).includes(".");
-        return surname + " " + restLetters[0] + (hasDot ? "." : "");
-      }
-      // 2 и более букв — строго "И.О" (берем первые две буквы инициалов)
-      return surname + " " + restLetters[0] + "." + restLetters[1];
-    }
-
-    function formatMasterFioStrict(val) {
-      const formatted = formatMasterFio(val).trim();
-      if (!formatted) return "";
-      const match = formatted.match(/^([^\s]+)\s+([А-ЯЁA-Z])\.?([А-ЯЁA-Z])?$/);
-      if (!match) return formatted;
-      const surname = match[1];
-      const i1 = match[2];
-      const i2 = match[3];
-      if (i1 && i2) return `${surname} ${i1}.${i2}`;
-      if (i1) return `${surname} ${i1}.`;
-      return surname;
-    }
-
-    function formatOperationValue(raw) {
-      const trimmed = (raw || "").trim();
-      if (!trimmed) return "";
-      // Числа или размеры через латинскую x / кириллическую х (например, 245x178) — добавляем «мм»
-      if (/^\d+(?:[.,]\d+)?(?:\s*[xхXХ]\s*\d+(?:[.,]\d+)?)*$/.test(trimmed)) {
-        return `${normalizeDecimalComma(trimmed)} мм`;
-      }
-      return trimmed;
-    }
-
-    function formatAutoDateTime(val, isDeleting = false) {
-      const digits = (val || "").replace(/\D/g, "").slice(0, 12);
-      if (!digits) return "";
-
-      const dd = digits.slice(0, 2);
-      const mm = digits.slice(2, 4);
-      const yyyy = digits.slice(4, 8);
-      const hh = digits.slice(8, 10);
-      const min = digits.slice(10, 12);
-
-      let out = dd;
-      if (digits.length > 2) {
-        out += "." + mm;
-      } else if (!isDeleting && digits.length === 2) {
-        out += ".";
-      }
-
-      if (digits.length > 4) {
-        out += "." + yyyy;
-      } else if (!isDeleting && digits.length === 4) {
-        out += ".";
-      }
-
-      if (digits.length > 8) {
-        out += " " + hh;
-      } else if (!isDeleting && digits.length === 8) {
-        out += " ";
-      }
-
-      if (digits.length > 10) {
-        out += ":" + min;
-      } else if (!isDeleting && digits.length === 10) {
-        out += ":";
-      }
-
-      return out;
-    }
-
-    function sanitizeNpvHoursMinutes(val) {
-      if (!val) return "";
-      let cleaned = val.replace(/\./g, ",").replace(/[^\d,]/g, "");
-      const firstComma = cleaned.indexOf(",");
-      if (firstComma !== -1) {
-        const hours = cleaned.slice(0, firstComma).slice(0, 4);
-        const minutes = cleaned.slice(firstComma + 1).replace(/,/g, "").slice(0, 2);
-        cleaned = `${hours},${minutes}`;
-      } else {
-        cleaned = cleaned.slice(0, 4);
-      }
-      return cleaned;
-    }
-
-    function formatNpvForReport(raw) {
-      const cleaned = sanitizeNpvHoursMinutes(raw).trim();
-      return cleaned || "0";
-    }
-
-    function formatStamp(dateObj = new Date()) {
-      const pad2 = (n) => String(n).padStart(2, "0");
-      const dd = pad2(dateObj.getDate());
-      const mm = pad2(dateObj.getMonth() + 1);
-      const yyyy = String(dateObj.getFullYear()).padStart(4, "0").slice(-4);
-      const hh = pad2(dateObj.getHours());
-      const min = pad2(dateObj.getMinutes());
-      return `${dd}.${mm}.${yyyy}_${hh}-${min}`;
-    }
-
-    function getRadioValue(name, fallback = "") {
-      const checked = document.querySelector(`input[name="${name}"]:checked`);
-      return checked ? checked.value : fallback;
-    }
-
-    function updateCkodReturnVisibility() {
-      els.ckodReturnVol.classList.remove("hidden");
-    }
-
-    function isZeroNpvValue(raw) {
-      const cleaned = sanitizeNpvHoursMinutes(raw).trim();
-      if (!cleaned) return true;
-      return /^0+(?:,0*)?$/.test(cleaned);
-    }
-
-    function autoResizeTextarea(el) {
-      if (!el || !el.classList || !el.classList.contains("auto-grow")) return;
-      el.style.width = "100%";
-      el.style.height = "33px";
-      const minH = 33;
-      const targetH = Math.max(minH, el.scrollHeight);
-      el.style.height = targetH + "px";
-    }
-
-    function syncPlaceholderSelects() {
-      [els.customer, els.contractor].forEach((sel) => {
-        if (!sel) return;
-        sel.classList.toggle("placeholder-selected", !sel.value);
-      });
-    }
-
-    function setCommentDisabled(el, disabled, placeholderText) {
-      if (!el) return;
-      const group = el.closest(".field-group");
-      el.disabled = disabled;
-      el.readOnly = disabled;
-      el.tabIndex = disabled ? -1 : 0;
-      el.setAttribute("aria-disabled", disabled ? "true" : "false");
-      if (group) {
-        group.classList.toggle("is-hidden-field", disabled);
-        group.style.display = disabled ? "none" : "";
-      }
-      if (disabled) {
-        el.value = "";
-        el.placeholder = "";
-        if (document.activeElement === el) el.blur();
-      } else {
-        el.placeholder = placeholderText;
-      }
-      autoResizeTextarea(el);
-    }
-
-    function syncConditionalInputs() {
-      const npvIsZero = isZeroNpvValue(els.npv.value);
-      setCommentDisabled(els.npvComment, npvIsZero, "Введите комментарий НПВ");
-
-      const hasDeviations = getRadioValue("deviations", "нет") === "да";
-      setCommentDisabled(els.devComment, !hasDeviations, "Введите комментарий отклонения");
-      refreshPreview();
-    }
-
-    function buildReportText() {
-      const ckodMode = getRadioValue("ckod", "+");
-      const returnVolFormatted = normalizeDecimalComma(els.ckodReturnVol.value);
-      const ckodText = returnVolFormatted
-        ? `${ckodMode}, Возврат ${returnVolFormatted} м³`
-        : ckodMode;
-
-      const lines = [
-        `Флот: ${sanitizeDigitsOnly(els.fleet.value)}`,
-        `Заказчик: ${els.customer.value.trim()}`,
-        `Ф.И.О. мастера: ${formatMasterFioStrict(els.master.value)}`,
-        `Месторождение: ${els.field.value.trim()}`,
-        `Подрядчик по бурению: ${els.contractor.value.trim()}`,
-        `Куст: ${els.pad.value.trim()}`,
-        `Скважина: ${els.well.value.trim()}`,
-        `Операция: ${formatOperationValue(els.operation.value)}`,
-        `Забой: ${normalizeDecimalComma(els.depth.value)}`,
-        `Рр: ${normalizeDecimalComma(els.pr.value)} Атм`,
-        `Рстоп: ${normalizeDecimalComma(els.pstop.value)} Атм`,
-        `Vпр. план: ${normalizeDecimalComma(els.vPlan.value)} м³`,
-        `Vпр. факт: ${normalizeDecimalComma(els.vFact.value)} м³`,
-        `Циркуляция: ${getRadioValue("circulation", "+")}`,
-        `Цкод: ${ckodText}`,
-        `Выход: ${els.ocrType.value} ${normalizeDecimalComma(els.ocrVol.value)} м³, ${normalizeDecimalComma(els.ocrDens.value)} г/см³`,
-        `Время начала: ${formatAutoDateTime(els.timeStart.value).trim()}`,
-        `Время окончания: ${formatAutoDateTime(els.timeEnd.value).trim()}`,
-        `Отклонения: ${getRadioValue("deviations", "нет")}`,
-        `Комментарий отклонения: ${els.devComment.value.trim()}`,
-        `НПВ: ${formatNpvForReport(els.npv.value)}`,
-        `Комментарий НПВ: ${els.npvComment.value.trim()}`
-      ];
-
-      return lines.join("\n");
-    }
-
-    function refreshPreview() {
-      els.previewText.textContent = buildReportText();
-    }
-
-    function restoreSaved() {
-      try {
-        const savedFleet = sanitizeDigitsOnly(localStorage.getItem(STORAGE_FLEET) || "");
-        if (savedFleet && FLEETS.includes(savedFleet)) {
-          els.fleet.value = savedFleet;
-        } else {
-          els.fleet.selectedIndex = 0;
-        }
-        els.master.value = formatMasterFioStrict(localStorage.getItem(STORAGE_MASTER) || "");
-        const savedCustomer = localStorage.getItem(STORAGE_CUSTOMER) || "";
-        if (savedCustomer && CUSTOMERS.includes(savedCustomer)) {
-          els.customer.value = savedCustomer;
-        }
-        const savedContractor = localStorage.getItem(STORAGE_CONTRACTOR) || "";
-        if (savedContractor && CONTRACTORS.includes(savedContractor)) {
-          els.contractor.value = savedContractor;
-        }
-      } catch (_) {}
-      syncPlaceholderSelects();
-    }
-
-    function bindEvents() {
-      els.fleet.addEventListener("change", () => {
-        try { localStorage.setItem(STORAGE_FLEET, els.fleet.value); } catch (_) {}
-        refreshPreview();
-      });
-
-      els.customer.addEventListener("change", () => {
-        try { localStorage.setItem(STORAGE_CUSTOMER, els.customer.value); } catch (_) {}
-        syncPlaceholderSelects();
-        refreshPreview();
-      });
-
-      els.contractor.addEventListener("change", () => {
-        try { localStorage.setItem(STORAGE_CONTRACTOR, els.contractor.value); } catch (_) {}
-        syncPlaceholderSelects();
-        refreshPreview();
-      });
-
-      els.operation.addEventListener("change", refreshPreview);
-
-      els.master.addEventListener("input", (e) => {
-        const isDeleting = Boolean(e.inputType && e.inputType.startsWith("delete"));
-        const raw = els.master.value;
-        const formatted = isDeleting
-          ? raw.replace(/([а-яА-ЯёЁa-zA-Z])\.\s+([а-яА-ЯёЁa-zA-Z])/g, "$1.$2")
-          : formatMasterFio(raw);
-        if (els.master.value !== formatted) {
-          els.master.value = formatted;
-          els.master.setSelectionRange(formatted.length, formatted.length);
-        }
-        try { localStorage.setItem(STORAGE_MASTER, formatMasterFioStrict(formatted)); } catch (_) {}
-          refreshPreview();
-      });
-
-      els.master.addEventListener("blur", () => {
-        const strict = formatMasterFioStrict(els.master.value);
-        if (els.master.value !== strict) {
-          els.master.value = strict;
-        }
-        try { localStorage.setItem(STORAGE_MASTER, strict); } catch (_) {}
-          refreshPreview();
-      });
-
-      document.querySelectorAll(".decimal-field").forEach((el) => {
-        el.addEventListener("beforeinput", (e) => {
-          if (e.data && /[^\d]/.test(e.data)) {
-            e.preventDefault();
-            const val = el.value;
-            const start = el.selectionStart ?? val.length;
-            const end = el.selectionEnd ?? val.length;
-            const before = val.slice(0, start);
-            const after = val.slice(end);
-            if (/\d/.test(before) && !before.includes(",") && !after.includes(",")) {
-              el.value = before + "," + after;
-              const nextPos = start + 1;
-              el.setSelectionRange(nextPos, nextPos);
-              refreshPreview();
-            }
-          }
-        });
-        el.addEventListener("input", () => {
-          let val = el.value;
-          const pos = el.selectionStart;
-          if (/[^\d,]/.test(val)) {
-            val = val.replace(/[^\d]+/g, (m, offset) => (offset > 0 && /\d/.test(val.slice(0, offset)) ? "," : ""));
-            const firstComma = val.indexOf(",");
-            if (firstComma !== -1) {
-              val = val.slice(0, firstComma + 1) + val.slice(firstComma + 1).replace(/,/g, "");
-            }
-            el.value = val;
-            if (typeof pos === "number") {
-              const nextPos = Math.min(pos, el.value.length);
-              el.setSelectionRange(nextPos, nextPos);
-            }
-          }
-          refreshPreview();
-        });
-      });
-
-      document.querySelectorAll(".datetime-field").forEach((el) => {
-        el.addEventListener("input", (e) => {
-          const isDeleting = Boolean(e.inputType && e.inputType.startsWith("delete"));
-          if (isDeleting) {
-            refreshPreview();
-            return;
-          }
-          const nextVal = formatAutoDateTime(el.value, false);
-          if (el.value !== nextVal) {
-            el.value = nextVal;
-            el.setSelectionRange(nextVal.length, nextVal.length);
-          }
-          refreshPreview();
-        });
-      });
-
-      els.npv.addEventListener("input", () => {
-        const pos = els.npv.selectionStart;
-        const nextVal = sanitizeNpvHoursMinutes(els.npv.value);
-        if (els.npv.value !== nextVal) {
-          els.npv.value = nextVal;
-          if (typeof pos === "number") els.npv.setSelectionRange(Math.min(pos, nextVal.length), Math.min(pos, nextVal.length));
-        }
-        syncConditionalInputs();
-        refreshPreview();
-      });
-
-      function normalizeNpvEmptyToZero() {
-        const cleaned = sanitizeNpvHoursMinutes(els.npv.value).trim();
-        if (!cleaned || /^[,]+$/.test(cleaned)) {
-          els.npv.value = "0";
-          syncConditionalInputs();
-          refreshPreview();
-        }
-      }
-
-      els.npv.addEventListener("blur", normalizeNpvEmptyToZero);
-      els.npv.addEventListener("change", normalizeNpvEmptyToZero);
-
-      document.querySelectorAll('input[name="deviations"]').forEach((rb) => {
-        rb.addEventListener("change", () => {
-          syncConditionalInputs();
-          refreshPreview();
-        });
-      });
-
-      document.querySelectorAll('input[name="ckod"]').forEach((rb) => {
-        rb.addEventListener("change", () => {
-          refreshPreview();
-        });
-      });
-
-      document.querySelectorAll("input, textarea, select").forEach((el) => {
-        if (![els.fleet, els.master, els.npv, els.operation].includes(el) && !el.classList.contains("decimal-field") && !el.classList.contains("datetime-field")) {
-          el.addEventListener("input", () => {
-            autoResizeTextarea(el);
-            refreshPreview();
-          });
-          el.addEventListener("change", () => {
-            autoResizeTextarea(el);
-            refreshPreview();
-          });
-        }
-      });
-
-      document.getElementById("btnShareMax").addEventListener("click", async () => {
-        const text = buildReportText();
-
-        if (window.AndroidBridge && typeof window.AndroidBridge.shareSystem === "function") {
-          window.AndroidBridge.shareSystem(text);
-          return;
-        }
-        if (window.AndroidBridge && typeof window.AndroidBridge.shareText === "function") {
-          window.AndroidBridge.shareText(text);
-          return;
-        }
-
-        if (navigator.share) {
-          try {
-            await navigator.share({ title: "Отчет по работе", text });
-            showToast("Открыто меню отправки");
-            return;
-          } catch (err) {
-            if (err && err.name === "AbortError") return;
-          }
-        }
-        try {
-          await navigator.clipboard.writeText(text);
-          showToast("Отчет скопирован для отправки в MAX");
-        } catch (_) {
-          const ta = document.createElement("textarea");
-          ta.value = text;
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand("copy");
-          document.body.removeChild(ta);
-          showToast("Отчет скопирован для отправки в MAX");
-        }
-      });
-
-      document.getElementById("btnClear").addEventListener("click", () => {
-        [
-          els.field, els.pad, els.well, els.depth,
-          els.pr, els.pstop, els.vPlan, els.vFact, els.ckodReturnVol,
-          els.ocrVol, els.ocrDens, els.timeStart, els.timeEnd,
-          els.devComment, els.npvComment
-        ].forEach((input) => {
-          input.value = "";
-        });
-        els.npv.value = "0";
-
-        // Заказчик и подрядчик сохраняются между отчетами
-        els.operation.selectedIndex = 0;
-        els.ocrType.selectedIndex = 0;
-        document.querySelector('input[name="circulation"][value="+"]').checked = true;
-        document.querySelector('input[name="ckod"][value="+"]').checked = true;
-        document.querySelector('input[name="deviations"][value="нет"]').checked = true;
-        updateCkodReturnVisibility();
-        syncConditionalInputs();
-        refreshPreview();
-        showToast("Поля очищены (Флот и ФИО сохранены)");
-      });
-    }
-
-    populateFleets();
-    populateOperations();
-    populateCustomers();
-    populateContractors();
-    restoreSaved();
-    updateCkodReturnVisibility();
-    syncConditionalInputs();
-    refreshPreview();
-    bindEvents();
-    requestAnimationFrame(() => {
-      autoResizeTextarea(els.devComment);
-      autoResizeTextarea(els.npvComment);
-    });
-  </script>
-<script>
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js');
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      if (event.data && event.data.type === 'RELOAD') {
-        window.location.reload();
-      }
-    });
-  }
-</script>
-
-<script>
-  (() => {
-    const isStandalone =
-      matchMedia('(display-mode: standalone)').matches ||
-      matchMedia('(display-mode: fullscreen)').matches ||
-      matchMedia('(display-mode: minimal-ui)').matches ||
-      navigator.standalone === true;
-
-    const isIOS =
-      /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
-      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
-    const banner = document.getElementById('installBanner');
-    const bannerText = document.getElementById('installBannerText');
-    const bannerBtn = document.getElementById('installBannerBtn');
-    const dismissBtn = document.getElementById('installDismissBtn');
-    const iosModal = document.getElementById('iosInstallModal');
-    const iosCloseBtn = document.getElementById('iosModalCloseBtn');
-
-    let deferredPrompt = null;
-    let promptInFlight = false;
-
-    const applyStandaloneState = () => {
-      document.documentElement.classList.add('is-standalone-app');
-      document.body?.classList.add('is-standalone-app');
-      banner?.classList.remove('show');
-      if (banner) banner.style.display = 'none';
-      iosModal?.classList.remove('show');
-    };
-
-    if (isStandalone) {
-      applyStandaloneState();
-      return;
-    }
-
-    const setBannerMessage = (text) => {
-      if (bannerText && text) bannerText.textContent = text;
-    };
-
-    const showBannerAlways = () => {
-      if (!banner) return;
-      banner.style.display = '';
-      banner.classList.add('show');
-    };
-
-    const refreshSwAndPrompt = async () => {
-      if (!('serviceWorker' in navigator)) return;
-      try {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.update().catch(() => {})));
-      } catch (_) {}
-    };
-
-    const getManualInstallSteps = () => {
-      const ua = navigator.userAgent || '';
-      if (isIOS) {
-        return 'Нажмите «Поделиться» внизу Safari → «На экран «Домой»» → «Добавить».';
-      }
-      if (/YaBrowser/i.test(ua)) {
-        return 'Откройте меню ⋮ в Яндекс Браузере → «Добавить на главный экран» или «Установить приложение».';
-      }
-      if (/SamsungBrowser/i.test(ua)) {
-        return 'Откройте меню ☰ в Samsung Internet → «Добавить страницу на» → «Экран приложений».';
-      }
-      if (/Firefox|FxiOS/i.test(ua)) {
-        return 'Откройте меню ⋮ в Firefox → «Установить» / «Добавить на главный экран».';
-      }
-      return 'Откройте меню браузера (⋮) → «Добавить на главный экран» / «Установить приложение».';
-    };
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (bannerBtn) bannerBtn.textContent = 'Установить';
-      setBannerMessage('Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.');
-      showBannerAlways();
-    });
-
-    bannerBtn?.addEventListener('click', async () => {
-      if (promptInFlight) return;
-      promptInFlight = true;
-
-      try {
-        if (!deferredPrompt) {
-          await refreshSwAndPrompt();
-        }
-
-        if (deferredPrompt) {
-          const promptEvent = deferredPrompt;
-          deferredPrompt = null;
-          promptEvent.prompt();
-          const choice = await promptEvent.userChoice.catch(() => null);
-          if (choice && choice.outcome === 'accepted') {
-            if (typeof showToast === 'function') {
-              showToast('Ярлык добавляется на рабочий стол');
-            }
-          }
-          showBannerAlways();
-          return;
-        }
-
-        if (isIOS) {
-          iosModal?.classList.add('show');
-          return;
-        }
-
-        const guide = getManualInstallSteps();
-        setBannerMessage('Если окно установки не открылось: ' + guide);
-        if (typeof showToast === 'function') {
-          showToast(guide);
-        }
-      } finally {
-        promptInFlight = false;
-        showBannerAlways();
-      }
-    });
-
-    dismissBtn?.addEventListener('click', () => {
-      showBannerAlways();
-    });
-
-    iosCloseBtn?.addEventListener('click', () => {
-      iosModal?.classList.remove('show');
-      showBannerAlways();
-    });
-
-    iosModal?.addEventListener('click', (e) => {
-      if (e.target === iosModal) {
-        iosModal.classList.remove('show');
-        showBannerAlways();
-      }
-    });
-
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
-      if (
-        matchMedia('(display-mode: standalone)').matches ||
-        navigator.standalone === true
-      ) {
-        applyStandaloneState();
-      } else {
-        setBannerMessage('Ярлык установлен. При повторном удалении нажмите «Установить» снова.');
-        showBannerAlways();
-      }
-    });
-
-    const initBanner = () => {
-      if (
-        matchMedia('(display-mode: standalone)').matches ||
-        navigator.standalone === true
-      ) {
-        applyStandaloneState();
-        return;
-      }
-      showBannerAlways();
-      refreshSwAndPrompt();
-    };
-
-    if (document.readyState === 'loading') {
-      window.addEventListener('DOMContentLoaded', initBanner);
-    } else {
-      initBanner();
-    }
-  })();
-</script>
-
-</body>
-</html>
+              /></div></div></div><div class="field-group"><label>Выход:</label><div class="row-3"><div><label for="ocrType" class="sub-label">Тип</label><select id="ocrType" aria-label="Тип выхода"><option value="ОЦР">ОЦР</option><option value="Солевой">Солевой</option><option value="Хим.буфер">Хим.буфер</option></select></div><div><label for="ocrVol" class="sub-label">Объем</label><input id="ocrVol" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div><div><label for="ocrDens" class="sub-label">Плотность</label><input id="ocrDens" type="text" inputmode="decimal" placeholder="г/см³" class="decimal-field" /></div></div></div><div class="field-group"><label for="timeStart">Время начала (дд.мм.гггг чч:мм):</label><input id="timeStart" type="text" inputmode="numeric" placeholder="" class="datetime-field" /><div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div></div><div class="field-group"><label for="timeEnd">Время окончания (дд.мм.гггг чч:мм):</label><input id="timeEnd" type="text" inputmode="numeric" placeholder="" class="datetime-field" /><div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div></div><div class="field-group"><label>Отклонения:</label><div class="radio-row"><label class="radio-item"><input type="radio" name="deviations" value="нет" checked /> нет</label><label class="radio-item"><input type="radio" name="deviations" value="да" /> да</label></div></div><div class="field-group"><label for="devComment">Комментарий отклонения:</label><textarea id="devComment" class="auto-grow" rows="1" placeholder=""></textarea></div><div class="field-group"><label for="npv">НПВ (часы,минуты):</label><input id="npv" type="text" inputmode="decimal" value="0" placeholder="" class="npv-field" /><div class="hint-inline">Формат часы,минуты (при значении 0 комментарий НПВ неактивен)</div></div><div class="field-group"><label for="npvComment">Комментарий НПВ:</label><textarea id="npvComment" class="auto-grow" rows="1" placeholder=""></textarea></div><div class="actions"><button type="button" class="action-btn btn-primary" id="btnShareMax">ПОДЕЛИТЬСЯ ОТЧЕТОМ</button><button type="button" class="action-btn btn-secondary" id="btnClear">Очистить поля (кроме Флота и ФИО)</button></div><div class="preview-box"><div class="preview-title">Предпросмотр текста отчета</div><pre id="previewText"></pre></div></div></div></div><div class="toast" id="toast"></div><div class="ios-modal-backdrop" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosModalTitle"><div class="ios-modal"><h2 class="ios-modal-title" id="iosModalTitle">Как установить на рабочий стол iPhone / iPad</h2><ol class="ios-modal-steps"><li>Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) в панели Safari.</li><li>Прокрутите список вниз и выберите <strong>«На экран «Домой»»</strong>.</li><li>Нажмите <strong>«Добавить»</strong> в правом верхнем углу.</li></ol><button type="button" class="action-btn btn-primary" id="iosModalCloseBtn">Понятно</button></div></div><script>
+const FLEETS = [
+"4", "7", "8", "10", "11", "12", "15", "18",
+"24", "25", "26", "27", "28", "29", "30", "31", "33"
+];
+const OPERATIONS = [
+"102", "114", "146", "146x140", "168", "168x114",
+"178", "178x140", "245", "245x178", "324",
+"LOT", "Активация", "Встречное", "РИР", "УЦМ"
+];
+const CUSTOMERS = [
+"ООО «Тюменнефтегаз»",
+"ПАО «Славнефть-Мегионнефтегаз»",
+"ООО «РН-Юганскнефтегаз»",
+"ООО «РН-Уватнефтегаз»",
+"ООО «РН-Няганьнефтегаз»",
+"ООО «Лукойл-Западная Сибирь»",
+"ООО «Мессояханефтегаз»",
+"ООО «Югра-Нефтепром»"
+];
+const CONTRACTORS = [
+"ООО «Газпром бурение»",
+"ООО «РН‑Бурение»",
+"ООО «Русгазбурение»",
+"ООО «БКЕ»",
+"ООО «Бурсервис»",
+"АО «Технологии ОФС»",
+"АО «ССК» (Сибирская сервисная компания)",
+"ООО «НСХ Азия Дриллинг»",
+"ООО «ЭНГС» (Энергия нефтегазового сервиса)",
+"ООО «Интегра‑Бурение»",
+"ООО «Нафтагаз‑Бурение»",
+"ООО НПП «Бурение»",
+"ООО НПП «Буринтех»",
+"ООО «Сервисная компания „ПетроАльянс“»",
+"ООО «Татбурнефть»",
+"ООО «КСА Дойтаг Раша»",
+"ООО «Эльбрус Дриллинг»",
+"ООО «Новоуренгойская буровая компания» (НУБК)",
+"ООО «Гольфстрим»",
+"ООО «Руссинтеграл‑Бурение»",
+"ООО «Руссинтеграл‑Пионер»",
+"ООО «Буровые системы»",
+"ООО «СеверСпецГрупп»",
+'ООО "Мегионское управление буровых работ"',
+'ООО "Самотлорнефтепромхим"',
+'ООО "Горизонтбурение"',
+'ООО "сервис"'
+];
+const STORAGE_FLEET = "oilfield_saved_fleet";
+const STORAGE_MASTER = "oilfield_saved_master";
+const STORAGE_CUSTOMER = "oilfield_saved_customer";
+const STORAGE_CONTRACTOR = "oilfield_saved_contractor";
+const els = {
+fleet: document.getElementById("fleet"),
+customer: document.getElementById("customer"),
+master: document.getElementById("master"),
+field: document.getElementById("field"),
+contractor: document.getElementById("contractor"),
+pad: document.getElementById("pad"),
+well: document.getElementById("well"),
+operation: document.getElementById("operation"),
+depth: document.getElementById("depth"),
+pr: document.getElementById("pr"),
+pstop: document.getElementById("pstop"),
+vPlan: document.getElementById("vPlan"),
+vFact: document.getElementById("vFact"),
+ckodReturnVol: document.getElementById("ckodReturnVol"),
+ocrType: document.getElementById("ocrType"),
+ocrVol: document.getElementById("ocrVol"),
+ocrDens: document.getElementById("ocrDens"),
+timeStart: document.getElementById("timeStart"),
+timeEnd: document.getElementById("timeEnd"),
+devComment: document.getElementById("devComment"),
+npv: document.getElementById("npv"),
+npvComment: document.getElementById("npvComment"),
+previewText: document.getElementById("previewText"),
+toast: document.getElementById("toast")
+};
+function showToast(message) {
+els.toast.textContent = message;
+els.toast.classList.add("show");
+clearTimeout(showToast._timer);
+showToast._timer = setTimeout(() => {
+els.toast.classList.remove("show");
+}, 2400);
+}
+function populateFleets() {
+els.fleet.innerHTML = "";
+FLEETS.forEach((num) => {
+const opt = document.createElement("option");
+opt.value = num;
+opt.textContent = num;
+els.fleet.appendChild(opt);
+});
+}
+function populateOperations() {
+els.operation.innerHTML = "";
+const emptyOpt = document.createElement("option");
+emptyOpt.value = "";
+emptyOpt.textContent = "";
+els.operation.appendChild(emptyOpt);
+const OPERATION_LABELS = {
+"LOT": "LOT (тест на утечку)"
+};
+OPERATIONS.forEach((item) => {
+const opt = document.createElement("option");
+opt.value = item;
+opt.textContent = OPERATION_LABELS[item] || item;
+els.operation.appendChild(opt);
+});
+els.operation.selectedIndex = 0;
+}
+function populateCustomers() {
+els.customer.innerHTML = "";
+const placeholder = document.createElement("option");
+placeholder.value = "";
+placeholder.textContent = "Выберите заказчика";
+els.customer.appendChild(placeholder);
+CUSTOMERS.forEach((name) => {
+const opt = document.createElement("option");
+opt.value = name;
+opt.textContent = name;
+els.customer.appendChild(opt);
+});
+els.customer.selectedIndex = 0;
+}
+function populateContractors() {
+els.contractor.innerHTML = "";
+const placeholder = document.createElement("option");
+placeholder.value = "";
+placeholder.textContent = "Выберите подрядчика";
+els.contractor.appendChild(placeholder);
+CONTRACTORS.forEach((name) => {
+const opt = document.createElement("option");
+opt.value = name;
+opt.textContent = name;
+els.contractor.appendChild(opt);
+});
+els.contractor.selectedIndex = 0;
+}
+function sanitizeDigitsOnly(val) {
+if (!val) return "";
+return val.replace(/\D/g, "");
+}
+function normalizeDecimalComma(val) {
+if (!val) return "";
+return val.trim().replace(/\./g, ",");
+}
+function formatMasterFio(val) {
+if (!val) return "";
+let s = val.replace(/[^а-яА-ЯёЁa-zA-Z\s.\-]/g, "");
+s = s.replace(/^\s+/, "");
+s = s.replace(/([а-яА-ЯёЁa-zA-Z])\.\s+([а-яА-ЯёЁa-zA-Z])/g, "$1.$2");
+const spaceIdx = s.indexOf(" ");
+if (spaceIdx === -1) {
+return s.split("-").map(part =>
+part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""
+).join("-");
+}
+const rawSurname = s.slice(0, spaceIdx);
+const surname = rawSurname.split("-").map(part =>
+part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""
+).join("-");
+const restLetters = s.slice(spaceIdx + 1).replace(/[^а-яА-ЯёЁa-zA-Z]/g, "").toUpperCase();
+if (restLetters.length === 0) {
+return surname + " ";
+}
+if (restLetters.length === 1) {
+const hasDot = s.slice(spaceIdx + 1).includes(".");
+return surname + " " + restLetters[0] + (hasDot ? "." : "");
+}
+return surname + " " + restLetters[0] + "." + restLetters[1];
+}
+function formatMasterFioStrict(val) {
+const formatted = formatMasterFio(val).trim();
+if (!formatted) return "";
+const match = formatted.match(/^([^\s]+)\s+([А-ЯЁA-Z])\.?([А-ЯЁA-Z])?$/);
+if (!match) return formatted;
+const surname = match[1];
+const i1 = match[2];
+const i2 = match[3];
+if (i1 && i2) return `${surname} ${i1}.${i2}`;
+if (i1) return `${surname} ${i1}.`;
+return surname;
+}
+function formatOperationValue(raw) {
+const trimmed = (raw || "").trim();
+if (!trimmed) return "";
+if (/^\d+(?:[.,]\d+)?(?:\s*[xхXХ]\s*\d+(?:[.,]\d+)?)*$/.test(trimmed)) {
+return `${normalizeDecimalComma(trimmed)} мм`;
+}
+return trimmed;
+}
+function formatAutoDateTime(val, isDeleting = false) {
+const digits = (val || "").replace(/\D/g, "").slice(0, 12);
+if (!digits) return "";
+const dd = digits.slice(0, 2);
+const mm = digits.slice(2, 4);
+const yyyy = digits.slice(4, 8);
+const hh = digits.slice(8, 10);
+const min = digits.slice(10, 12);
+let out = dd;
+if (digits.length > 2) {
+out += "." + mm;
+} else if (!isDeleting && digits.length === 2) {
+out += ".";
+}
+if (digits.length > 4) {
+out += "." + yyyy;
+} else if (!isDeleting && digits.length === 4) {
+out += ".";
+}
+if (digits.length > 8) {
+out += " " + hh;
+} else if (!isDeleting && digits.length === 8) {
+out += " ";
+}
+if (digits.length > 10) {
+out += ":" + min;
+} else if (!isDeleting && digits.length === 10) {
+out += ":";
+}
+return out;
+}
+function sanitizeNpvHoursMinutes(val) {
+if (!val) return "";
+let cleaned = val.replace(/\./g, ",").replace(/[^\d,]/g, "");
+const firstComma = cleaned.indexOf(",");
+if (firstComma !== -1) {
+const hours = cleaned.slice(0, firstComma).slice(0, 4);
+const minutes = cleaned.slice(firstComma + 1).replace(/,/g, "").slice(0, 2);
+cleaned = `${hours},${minutes}`;
+} else {
+cleaned = cleaned.slice(0, 4);
+}
+return cleaned;
+}
+function formatNpvForReport(raw) {
+const cleaned = sanitizeNpvHoursMinutes(raw).trim();
+return cleaned || "0";
+}
+function formatStamp(dateObj = new Date()) {
+const pad2 = (n) => String(n).padStart(2, "0");
+const dd = pad2(dateObj.getDate());
+const mm = pad2(dateObj.getMonth() + 1);
+const yyyy = String(dateObj.getFullYear()).padStart(4, "0").slice(-4);
+const hh = pad2(dateObj.getHours());
+const min = pad2(dateObj.getMinutes());
+return `${dd}.${mm}.${yyyy}_${hh}-${min}`;
+}
+function getRadioValue(name, fallback = "") {
+const checked = document.querySelector(`input[name="${name}"]:checked`);
+return checked ? checked.value : fallback;
+}
+function updateCkodReturnVisibility() {
+els.ckodReturnVol.classList.remove("hidden");
+}
+function isZeroNpvValue(raw) {
+const cleaned = sanitizeNpvHoursMinutes(raw).trim();
+if (!cleaned) return true;
+return /^0+(?:,0*)?$/.test(cleaned);
+}
+function autoResizeTextarea(el) {
+if (!el || !el.classList || !el.classList.contains("auto-grow")) return;
+el.style.width = "100%";
+el.style.height = "33px";
+const minH = 33;
+const targetH = Math.max(minH, el.scrollHeight);
+el.style.height = targetH + "px";
+}
+function syncPlaceholderSelects() {
+[els.customer, els.contractor].forEach((sel) => {
+if (!sel) return;
+sel.classList.toggle("placeholder-selected", !sel.value);
+});
+}
+function setCommentDisabled(el, disabled, placeholderText) {
+if (!el) return;
+const group = el.closest(".field-group");
+el.disabled = disabled;
+el.readOnly = disabled;
+el.tabIndex = disabled ? -1 : 0;
+el.setAttribute("aria-disabled", disabled ? "true" : "false");
+if (group) {
+group.classList.toggle("is-hidden-field", disabled);
+group.style.display = disabled ? "none" : "";
+}
+if (disabled) {
+el.value = "";
+el.placeholder = "";
+if (document.activeElement === el) el.blur();
+} else {
+el.placeholder = placeholderText;
+}
+autoResizeTextarea(el);
+}
+function syncConditionalInputs() {
+const npvIsZero = isZeroNpvValue(els.npv.value);
+setCommentDisabled(els.npvComment, npvIsZero, "Введите комментарий НПВ");
+const hasDeviations = getRadioValue("deviations", "нет") === "да";
+setCommentDisabled(els.devComment, !hasDeviations, "Введите комментарий отклонения");
+refreshPreview();
+}
+function buildReportText() {
+const ckodMode = getRadioValue("ckod", "+");
+const returnVolFormatted = normalizeDecimalComma(els.ckodReturnVol.value);
+const ckodText = returnVolFormatted
+? `${ckodMode}, Возврат ${returnVolFormatted} м³`
+: ckodMode;
+const lines = [
+`Флот: ${sanitizeDigitsOnly(els.fleet.value)}`,
+`Заказчик: ${els.customer.value.trim()}`,
+`Ф.И.О. мастера: ${formatMasterFioStrict(els.master.value)}`,
+`Месторождение: ${els.field.value.trim()}`,
+`Подрядчик по бурению: ${els.contractor.value.trim()}`,
+`Куст: ${els.pad.value.trim()}`,
+`Скважина: ${els.well.value.trim()}`,
+`Операция: ${formatOperationValue(els.operation.value)}`,
+`Забой: ${normalizeDecimalComma(els.depth.value)}`,
+`Рр: ${normalizeDecimalComma(els.pr.value)} Атм`,
+`Рстоп: ${normalizeDecimalComma(els.pstop.value)} Атм`,
+`Vпр. план: ${normalizeDecimalComma(els.vPlan.value)} м³`,
+`Vпр. факт: ${normalizeDecimalComma(els.vFact.value)} м³`,
+`Циркуляция: ${getRadioValue("circulation", "+")}`,
+`Цкод: ${ckodText}`,
+`Выход: ${els.ocrType.value} ${normalizeDecimalComma(els.ocrVol.value)} м³, ${normalizeDecimalComma(els.ocrDens.value)} г/см³`,
+`Время начала: ${formatAutoDateTime(els.timeStart.value).trim()}`,
+`Время окончания: ${formatAutoDateTime(els.timeEnd.value).trim()}`,
+`Отклонения: ${getRadioValue("deviations", "нет")}`,
+`Комментарий отклонения: ${els.devComment.value.trim()}`,
+`НПВ: ${formatNpvForReport(els.npv.value)}`,
+`Комментарий НПВ: ${els.npvComment.value.trim()}`
+];
+return lines.join("\n");
+}
+function refreshPreview() {
+els.previewText.textContent = buildReportText();
+}
+function restoreSaved() {
+try {
+const savedFleet = sanitizeDigitsOnly(localStorage.getItem(STORAGE_FLEET) || "");
+if (savedFleet && FLEETS.includes(savedFleet)) {
+els.fleet.value = savedFleet;
+} else {
+els.fleet.selectedIndex = 0;
+}
+els.master.value = formatMasterFioStrict(localStorage.getItem(STORAGE_MASTER) || "");
+const savedCustomer = localStorage.getItem(STORAGE_CUSTOMER) || "";
+if (savedCustomer && CUSTOMERS.includes(savedCustomer)) {
+els.customer.value = savedCustomer;
+}
+const savedContractor = localStorage.getItem(STORAGE_CONTRACTOR) || "";
+if (savedContractor && CONTRACTORS.includes(savedContractor)) {
+els.contractor.value = savedContractor;
+}
+} catch (_) {}
+syncPlaceholderSelects();
+}
+function bindEvents() {
+els.fleet.addEventListener("change", () => {
+try { localStorage.setItem(STORAGE_FLEET, els.fleet.value); } catch (_) {}
+refreshPreview();
+});
+els.customer.addEventListener("change", () => {
+try { localStorage.setItem(STORAGE_CUSTOMER, els.customer.value); } catch (_) {}
+syncPlaceholderSelects();
+refreshPreview();
+});
+els.contractor.addEventListener("change", () => {
+try { localStorage.setItem(STORAGE_CONTRACTOR, els.contractor.value); } catch (_) {}
+syncPlaceholderSelects();
+refreshPreview();
+});
+els.operation.addEventListener("change", refreshPreview);
+els.master.addEventListener("input", (e) => {
+const isDeleting = Boolean(e.inputType && e.inputType.startsWith("delete"));
+const raw = els.master.value;
+const formatted = isDeleting
+? raw.replace(/([а-яА-ЯёЁa-zA-Z])\.\s+([а-яА-ЯёЁa-zA-Z])/g, "$1.$2")
+: formatMasterFio(raw);
+if (els.master.value !== formatted) {
+els.master.value = formatted;
+els.master.setSelectionRange(formatted.length, formatted.length);
+}
+try { localStorage.setItem(STORAGE_MASTER, formatMasterFioStrict(formatted)); } catch (_) {}
+refreshPreview();
+});
+els.master.addEventListener("blur", () => {
+const strict = formatMasterFioStrict(els.master.value);
+if (els.master.value !== strict) {
+els.master.value = strict;
+}
+try { localStorage.setItem(STORAGE_MASTER, strict); } catch (_) {}
+refreshPreview();
+});
+document.querySelectorAll(".decimal-field").forEach((el) => {
+el.addEventListener("beforeinput", (e) => {
+if (e.data && /[^\d]/.test(e.data)) {
+e.preventDefault();
+const val = el.value;
+const start = el.selectionStart ?? val.length;
+const end = el.selectionEnd ?? val.length;
+const before = val.slice(0, start);
+const after = val.slice(end);
+if (/\d/.test(before) && !before.includes(",") && !after.includes(",")) {
+el.value = before + "," + after;
+const nextPos = start + 1;
+el.setSelectionRange(nextPos, nextPos);
+refreshPreview();
+}
+}
+});
+el.addEventListener("input", () => {
+let val = el.value;
+const pos = el.selectionStart;
+if (/[^\d,]/.test(val)) {
+val = val.replace(/[^\d]+/g, (m, offset) => (offset > 0 && /\d/.test(val.slice(0, offset)) ? "," : ""));
+const firstComma = val.indexOf(",");
+if (firstComma !== -1) {
+val = val.slice(0, firstComma + 1) + val.slice(firstComma + 1).replace(/,/g, "");
+}
+el.value = val;
+if (typeof pos === "number") {
+const nextPos = Math.min(pos, el.value.length);
+el.setSelectionRange(nextPos, nextPos);
+}
+}
+refreshPreview();
+});
+});
+document.querySelectorAll(".datetime-field").forEach((el) => {
+el.addEventListener("input", (e) => {
+const isDeleting = Boolean(e.inputType && e.inputType.startsWith("delete"));
+if (isDeleting) {
+refreshPreview();
+return;
+}
+const nextVal = formatAutoDateTime(el.value, false);
+if (el.value !== nextVal) {
+el.value = nextVal;
+el.setSelectionRange(nextVal.length, nextVal.length);
+}
+refreshPreview();
+});
+});
+els.npv.addEventListener("input", () => {
+const pos = els.npv.selectionStart;
+const nextVal = sanitizeNpvHoursMinutes(els.npv.value);
+if (els.npv.value !== nextVal) {
+els.npv.value = nextVal;
+if (typeof pos === "number") els.npv.setSelectionRange(Math.min(pos, nextVal.length), Math.min(pos, nextVal.length));
+}
+syncConditionalInputs();
+refreshPreview();
+});
+function normalizeNpvEmptyToZero() {
+const cleaned = sanitizeNpvHoursMinutes(els.npv.value).trim();
+if (!cleaned || /^[,]+$/.test(cleaned)) {
+els.npv.value = "0";
+syncConditionalInputs();
+refreshPreview();
+}
+}
+els.npv.addEventListener("blur", normalizeNpvEmptyToZero);
+els.npv.addEventListener("change", normalizeNpvEmptyToZero);
+document.querySelectorAll('input[name="deviations"]').forEach((rb) => {
+rb.addEventListener("change", () => {
+syncConditionalInputs();
+refreshPreview();
+});
+});
+document.querySelectorAll('input[name="ckod"]').forEach((rb) => {
+rb.addEventListener("change", () => {
+refreshPreview();
+});
+});
+document.querySelectorAll("input, textarea, select").forEach((el) => {
+if (![els.fleet, els.master, els.npv, els.operation].includes(el) && !el.classList.contains("decimal-field") && !el.classList.contains("datetime-field")) {
+el.addEventListener("input", () => {
+autoResizeTextarea(el);
+refreshPreview();
+});
+el.addEventListener("change", () => {
+autoResizeTextarea(el);
+refreshPreview();
+});
+}
+});
+document.getElementById("btnShareMax").addEventListener("click", async () => {
+const text = buildReportText();
+if (window.AndroidBridge && typeof window.AndroidBridge.shareSystem === "function") {
+window.AndroidBridge.shareSystem(text);
+return;
+}
+if (window.AndroidBridge && typeof window.AndroidBridge.shareText === "function") {
+window.AndroidBridge.shareText(text);
+return;
+}
+if (navigator.share) {
+try {
+await navigator.share({ title: "Отчет по работе", text });
+showToast("Открыто меню отправки");
+return;
+} catch (err) {
+if (err && err.name === "AbortError") return;
+}
+}
+try {
+await navigator.clipboard.writeText(text);
+showToast("Отчет скопирован для отправки в MAX");
+} catch (_) {
+const ta = document.createElement("textarea");
+ta.value = text;
+document.body.appendChild(ta);
+ta.select();
+document.execCommand("copy");
+document.body.removeChild(ta);
+showToast("Отчет скопирован для отправки в MAX");
+}
+});
+document.getElementById("btnClear").addEventListener("click", () => {
+[
+els.field, els.pad, els.well, els.depth,
+els.pr, els.pstop, els.vPlan, els.vFact, els.ckodReturnVol,
+els.ocrVol, els.ocrDens, els.timeStart, els.timeEnd,
+els.devComment, els.npvComment
+].forEach((input) => {
+input.value = "";
+});
+els.npv.value = "0";
+els.operation.selectedIndex = 0;
+els.ocrType.selectedIndex = 0;
+document.querySelector('input[name="circulation"][value="+"]').checked = true;
+document.querySelector('input[name="ckod"][value="+"]').checked = true;
+document.querySelector('input[name="deviations"][value="нет"]').checked = true;
+updateCkodReturnVisibility();
+syncConditionalInputs();
+refreshPreview();
+showToast("Поля очищены (Флот и ФИО сохранены)");
+});
+}
+populateFleets();
+populateOperations();
+populateCustomers();
+populateContractors();
+restoreSaved();
+updateCkodReturnVisibility();
+syncConditionalInputs();
+refreshPreview();
+bindEvents();
+requestAnimationFrame(() => {
+autoResizeTextarea(els.devComment);
+autoResizeTextarea(els.npvComment);
+});
+if ('serviceWorker' in navigator) {
+navigator.serviceWorker.register('./sw.js');
+navigator.serviceWorker.addEventListener('message', (event) => {
+if (event.data && event.data.type === 'RELOAD') {
+window.location.reload();
+}
+});
+}
+(() => {
+const isStandalone =
+matchMedia('(display-mode: standalone)').matches ||
+matchMedia('(display-mode: fullscreen)').matches ||
+matchMedia('(display-mode: minimal-ui)').matches ||
+navigator.standalone === true;
+const isIOS =
+/iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const banner = document.getElementById('installBanner');
+const bannerText = document.getElementById('installBannerText');
+const bannerBtn = document.getElementById('installBannerBtn');
+const dismissBtn = document.getElementById('installDismissBtn');
+const iosModal = document.getElementById('iosInstallModal');
+const iosCloseBtn = document.getElementById('iosModalCloseBtn');
+let deferredPrompt = null;
+let promptInFlight = false;
+const applyStandaloneState = () => {
+document.documentElement.classList.add('is-standalone-app');
+document.body?.classList.add('is-standalone-app');
+banner?.classList.remove('show');
+if (banner) banner.style.display = 'none';
+iosModal?.classList.remove('show');
+};
+if (isStandalone) {
+applyStandaloneState();
+return;
+}
+const setBannerMessage = (text) => {
+if (bannerText && text) bannerText.textContent = text;
+};
+const showBannerAlways = () => {
+if (!banner) return;
+banner.style.display = '';
+banner.classList.add('show');
+};
+const refreshSwAndPrompt = async () => {
+if (!('serviceWorker' in navigator)) return;
+try {
+const regs = await navigator.serviceWorker.getRegistrations();
+await Promise.all(regs.map((r) => r.update().catch(() => {})));
+} catch (_) {}
+};
+const getManualInstallSteps = () => {
+const ua = navigator.userAgent || '';
+if (isIOS) {
+return 'Нажмите «Поделиться» внизу Safari → «На экран «Домой»» → «Добавить».';
+}
+if (/YaBrowser/i.test(ua)) {
+return 'Откройте меню ⋮ в Яндекс Браузере → «Добавить на главный экран» или «Установить приложение».';
+}
+if (/SamsungBrowser/i.test(ua)) {
+return 'Откройте меню ☰ в Samsung Internet → «Добавить страницу на» → «Экран приложений».';
+}
+if (/Firefox|FxiOS/i.test(ua)) {
+return 'Откройте меню ⋮ в Firefox → «Установить» / «Добавить на главный экран».';
+}
+return 'Откройте меню браузера (⋮) → «Добавить на главный экран» / «Установить приложение».';
+};
+window.addEventListener('beforeinstallprompt', (e) => {
+e.preventDefault();
+deferredPrompt = e;
+if (bannerBtn) bannerBtn.textContent = 'Установить';
+setBannerMessage('Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.');
+showBannerAlways();
+});
+bannerBtn?.addEventListener('click', async () => {
+if (promptInFlight) return;
+promptInFlight = true;
+try {
+if (!deferredPrompt) {
+await refreshSwAndPrompt();
+}
+if (deferredPrompt) {
+const promptEvent = deferredPrompt;
+deferredPrompt = null;
+promptEvent.prompt();
+const choice = await promptEvent.userChoice.catch(() => null);
+if (choice && choice.outcome === 'accepted') {
+if (typeof showToast === 'function') {
+showToast('Ярлык добавляется на рабочий стол');
+}
+}
+showBannerAlways();
+return;
+}
+if (isIOS) {
+iosModal?.classList.add('show');
+return;
+}
+const guide = getManualInstallSteps();
+setBannerMessage('Если окно установки не открылось: ' + guide);
+if (typeof showToast === 'function') {
+showToast(guide);
+}
+} finally {
+promptInFlight = false;
+showBannerAlways();
+}
+});
+dismissBtn?.addEventListener('click', () => {
+showBannerAlways();
+});
+iosCloseBtn?.addEventListener('click', () => {
+iosModal?.classList.remove('show');
+showBannerAlways();
+});
+iosModal?.addEventListener('click', (e) => {
+if (e.target === iosModal) {
+iosModal.classList.remove('show');
+showBannerAlways();
+}
+});
+window.addEventListener('appinstalled', () => {
+deferredPrompt = null;
+if (
+matchMedia('(display-mode: standalone)').matches ||
+navigator.standalone === true
+) {
+applyStandaloneState();
+} else {
+setBannerMessage('Ярлык установлен. При повторном удалении нажмите «Установить» снова.');
+showBannerAlways();
+}
+});
+const initBanner = () => {
+if (
+matchMedia('(display-mode: standalone)').matches ||
+navigator.standalone === true
+) {
+applyStandaloneState();
+return;
+}
+showBannerAlways();
+refreshSwAndPrompt();
+};
+if (document.readyState === 'loading') {
+window.addEventListener('DOMContentLoaded', initBanner);
+} else {
+initBanner();
+}
+})();
+</script></body></html>
