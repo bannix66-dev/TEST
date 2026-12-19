@@ -669,7 +669,7 @@
     ];
 
     const CONTRACTORS = [
-      "ООО «Газпром »",
+      "ООО «Газпром бурение»",
       "ООО «РН‑Бурение»",
       "ООО «Русгазбурение»",
       "ООО «БКЕ»",
@@ -695,7 +695,7 @@
       'ООО "Мегионское управление буровых работ"',
       'ООО "Самотлорнефтепромхим"',
       'ООО "Горизонтбурение"',
-      'ООО "Спецпромсервис"'
+      'ООО "сервис"'
     ];
 
     const STORAGE_FLEET = "oilfield_saved_fleet";
@@ -1187,6 +1187,11 @@
 <script>
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js');
+    navigator.serviceWorker.addEventListener('message', (event) => {
+      if (event.data && event.data.type === 'RELOAD') {
+        window.location.reload();
+      }
+    });
   }
 </script>
 
