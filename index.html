@@ -61,13 +61,14 @@
       border-bottom: 4px solid var(--lime);
     }
 
-    .header-logo {
-      display: block;
-      height: 44px;
-      width: auto;
-      max-width: 100%;
-      object-fit: contain;
-      border-radius: 6px;
+    .header-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--surface);
+      text-align: center;
     }
 
     .form-body {
@@ -219,10 +220,6 @@
       margin: 0;
     }
 
-    .hidden {
-      display: none !important;
-    }
-
     .ckod-row {
       align-items: flex-end;
     }
@@ -278,17 +275,6 @@
 
     .btn-primary:hover {
       background: var(--navy-dark);
-    }
-
-    .btn-accent {
-      height: 42px;
-      background: var(--lime);
-      color: var(--navy-dark);
-      border: 2px solid var(--lime-dark);
-    }
-
-    .btn-accent:hover {
-      background: #84e615;
     }
 
     .btn-secondary {
@@ -358,10 +344,6 @@
 
     .toast.show {
       opacity: 1;
-    }
-
-    .row-3 > div {
-      min-width: 0;
     }
 
     .row-2 > div,
@@ -506,14 +488,8 @@
   <div class="container">
     <div class="card">
       <div class="header-bar">
-        <img
-          src="icon.png"
-          alt="ИНТЕГРА"
-          class="header-logo"
-        />
+        <h1 class="header-title">ОТЧЕТ О РАБОТЕ</h1>
       </div>
-
-
 
       <div class="install-banner" id="installBanner" role="region" aria-label="Установка приложения">
         <span id="installBannerText">Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.</span>
@@ -702,7 +678,6 @@
       <button type="button" class="action-btn btn-primary" id="iosModalCloseBtn">Понятно</button>
     </div>
   </div>
-
 
   <script>
     const FLEETS = [
@@ -1276,107 +1251,15 @@
 </script>
 
 <script>
-  (function () {
-    const STORAGE_INSTALLED = 'integra_pwa_installed_v1';
-    const STORAGE_IOS_SEEN = 'integra_ios_guide_shown_v1';
-    const STORAGE_DISMISSED = 'integra_pwa_dismissed_v1';
-    const DB_NAME = 'integra_pwa_meta_db';
-    const STORE_NAME = 'flags';
+  (() => {
+    const KEY_INSTALLED = 'integra_pwa_installed_v1';
+    const KEY_DISMISSED = 'integra_pwa_dismissed_v1';
     const COOKIE_KEY = 'integra_pwa_installed';
+    const DB_NAME = 'integra_pwa_meta_db';
+    const STORE = 'flags';
 
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
-
-    function setCookieFlag() {
-      try {
-        document.cookie = COOKIE_KEY + '=1; max-age=315360000; path=/; SameSite=Lax';
-      } catch (_) {}
-    }
-
-    function hasCookieFlag() {
-      try {
-        return document.cookie.split(';').some((c) => c.trim() === COOKIE_KEY + '=1');
-      } catch (_) {
-        return false;
-      }
-    }
-
-    function openMetaDb() {
-      return new Promise((resolve) => {
-        if (!('indexedDB' in window)) return resolve(null);
-        try {
-          const req = indexedDB.open(DB_NAME, 1);
-          req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-              db.createObjectStore(STORE_NAME);
-            }
-          };
-          req.onsuccess = () => resolve(req.result);
-          req.onerror = () => resolve(null);
-        } catch (_) {
-          resolve(null);
-        }
-      });
-    }
-
-    async function setIdbFlag() {
-      const db = await openMetaDb();
-      if (!db) return;
-      try {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        tx.objectStore(STORE_NAME).put('1', 'installed');
-      } catch (_) {}
-    }
-
-    async function hasIdbFlag() {
-      const db = await openMetaDb();
-      if (!db) return false;
-      return new Promise((resolve) => {
-        try {
-          const tx = db.transaction(STORE_NAME, 'readonly');
-          const req = tx.objectStore(STORE_NAME).get('installed');
-          req.onsuccess = () => resolve(req.result === '1');
-          req.onerror = () => resolve(false);
-        } catch (_) {
-          resolve(false);
-        }
-      });
-    }
-
-    function setStorageFlags() {
-      setCookieFlag();
-      try {
-        localStorage.setItem(STORAGE_INSTALLED, '1');
-        localStorage.setItem(STORAGE_IOS_SEEN, '1');
-      } catch (_) {}
-      try {
-        sessionStorage.setItem(STORAGE_INSTALLED, '1');
-      } catch (_) {}
-      setIdbFlag();
-    }
-
-    function hasSyncInstalledFlag() {
-      if (isStandalone) return true;
-      if (hasCookieFlag()) return true;
-      try {
-        if (localStorage.getItem(STORAGE_INSTALLED) === '1') return true;
-        if (localStorage.getItem(STORAGE_IOS_SEEN) === '1') return true;
-      } catch (_) {}
-      try {
-        if (sessionStorage.getItem(STORAGE_INSTALLED) === '1') return true;
-      } catch (_) {}
-      return false;
-    }
-
-    function isDismissed() {
-      try {
-        return localStorage.getItem(STORAGE_DISMISSED) === '1';
-      } catch (_) {
-        return false;
-      }
-    }
+    const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     const banner = document.getElementById('installBanner');
     const bannerBtn = document.getElementById('installBannerBtn');
@@ -1384,111 +1267,105 @@
     const iosModal = document.getElementById('iosInstallModal');
     const iosCloseBtn = document.getElementById('iosModalCloseBtn');
 
-    function hideBanner() {
-      if (banner) banner.classList.remove('show');
-    }
-
-    function hideIosModal() {
-      if (iosModal) iosModal.classList.remove('show');
-    }
-
-    function markInstalledAndHideAll() {
-      setStorageFlags();
-      hideBanner();
-      hideIosModal();
-    }
-
-    if (isStandalone) {
-      markInstalledAndHideAll();
-      return;
-    }
-
-    const ua = navigator.userAgent || '';
-    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-
     let deferredPrompt = null;
 
-    if (iosCloseBtn) {
-      iosCloseBtn.addEventListener('click', () => {
-        setStorageFlags();
-        hideIosModal();
-      });
-    }
-    if (iosModal) {
-      iosModal.addEventListener('click', (e) => {
-        if (e.target === iosModal) {
-          setStorageFlags();
-          hideIosModal();
-        }
-      });
-    }
+    const openDb = () => new Promise((res) => {
+      if (!('indexedDB' in window)) return res(null);
+      try {
+        const r = indexedDB.open(DB_NAME, 1);
+        r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains(STORE)) r.result.createObjectStore(STORE); };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch (_) { res(null); }
+    });
 
-    if (dismissBtn) {
-      dismissBtn.addEventListener('click', () => {
-        try { localStorage.setItem(STORAGE_DISMISSED, '1'); } catch (_) {}
-        hideBanner();
+    const writeFlags = async () => {
+      try { document.cookie = `${COOKIE_KEY}=1; max-age=315360000; path=/; SameSite=Lax`; } catch (_) {}
+      try { localStorage.setItem(KEY_INSTALLED, '1'); sessionStorage.setItem(KEY_INSTALLED, '1'); } catch (_) {}
+      const db = await openDb();
+      if (!db) return;
+      try { db.transaction(STORE, 'readwrite').objectStore(STORE).put('1', 'installed'); } catch (_) {}
+    };
+
+    const readIdbFlag = async () => {
+      const db = await openDb();
+      if (!db) return false;
+      return new Promise((res) => {
+        try {
+          const r = db.transaction(STORE, 'readonly').objectStore(STORE).get('installed');
+          r.onsuccess = () => res(r.result === '1');
+          r.onerror = () => res(false);
+        } catch (_) { res(false); }
       });
-    }
+    };
+
+    const hasSyncFlag = () => {
+      if (isStandalone) return true;
+      try {
+        if (document.cookie.split(';').some((c) => c.trim() === `${COOKIE_KEY}=1`)) return true;
+        if (localStorage.getItem(KEY_INSTALLED) === '1' || sessionStorage.getItem(KEY_INSTALLED) === '1') return true;
+      } catch (_) {}
+      return false;
+    };
+
+    const isDismissed = () => {
+      try { return localStorage.getItem(KEY_DISMISSED) === '1'; } catch (_) { return false; }
+    };
+
+    const hideAll = () => {
+      banner?.classList.remove('show');
+      iosModal?.classList.remove('show');
+    };
+
+    const markInstalled = async () => {
+      await writeFlags();
+      hideAll();
+    };
+
+    if (isStandalone) { markInstalled(); return; }
+
+    iosCloseBtn?.addEventListener('click', markInstalled);
+    iosModal?.addEventListener('click', (e) => { if (e.target === iosModal) markInstalled(); });
+    dismissBtn?.addEventListener('click', () => {
+      try { localStorage.setItem(KEY_DISMISSED, '1'); } catch (_) {}
+      banner?.classList.remove('show');
+    });
 
     if (!isIOS) {
       window.addEventListener('beforeinstallprompt', async (e) => {
         e.preventDefault();
         deferredPrompt = e;
-        if (hasSyncInstalledFlag() || (await hasIdbFlag()) || isDismissed()) {
-          hideBanner();
-          return;
-        }
-        if (banner) banner.classList.add('show');
+        if (hasSyncFlag() || await readIdbFlag() || isDismissed()) return;
+        banner?.classList.add('show');
       });
 
-      if (bannerBtn) {
-        bannerBtn.addEventListener('click', async () => {
-          if (!deferredPrompt) return;
-          deferredPrompt.prompt();
-          const choice = await deferredPrompt.userChoice;
-          deferredPrompt = null;
-          if (choice && choice.outcome === 'accepted') {
-            markInstalledAndHideAll();
-          }
-        });
-      }
+      bannerBtn?.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        if (choice?.outcome === 'accepted') markInstalled();
+      });
     }
 
-    window.addEventListener('appinstalled', markInstalledAndHideAll);
+    window.addEventListener('appinstalled', markInstalled);
 
     window.addEventListener('DOMContentLoaded', async () => {
-      const installed = hasSyncInstalledFlag() || (await hasIdbFlag());
-      if (installed) {
-        setStorageFlags();
-        hideBanner();
-        hideIosModal();
-        return;
-      }
-
+      if (hasSyncFlag() || await readIdbFlag()) { hideAll(); return; }
       if (navigator.getInstalledRelatedApps) {
         try {
-          const related = await navigator.getInstalledRelatedApps();
-          if (Array.isArray(related) && related.length > 0) {
-            markInstalledAndHideAll();
-            return;
-          }
+          const apps = await navigator.getInstalledRelatedApps();
+          if (apps?.length) { markInstalled(); return; }
         } catch (_) {}
       }
-
       if (isIOS) {
-        hideBanner();
+        banner?.classList.remove('show');
         setTimeout(async () => {
-          if (hasSyncInstalledFlag() || (await hasIdbFlag())) {
-            hideIosModal();
-            return;
-          }
-          if (iosModal) {
-            setStorageFlags();
-            iosModal.classList.add('show');
-          }
+          if (hasSyncFlag() || await readIdbFlag()) return;
+          if (iosModal) { await writeFlags(); iosModal.classList.add('show'); }
         }, 700);
       } else {
-        hideIosModal();
+        iosModal?.classList.remove('show');
       }
     });
   })();
