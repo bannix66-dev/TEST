@@ -1495,12 +1495,14 @@
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     const banner = document.getElementById('installBanner');
+    const bannerText = document.getElementById('installBannerText');
     const bannerBtn = document.getElementById('installBannerBtn');
     const dismissBtn = document.getElementById('installDismissBtn');
     const iosModal = document.getElementById('iosInstallModal');
     const iosCloseBtn = document.getElementById('iosModalCloseBtn');
 
     let deferredPrompt = null;
+    let promptInFlight = false;
 
     const applyStandaloneState = () => {
       document.documentElement.classList.add('is-standalone-app');
@@ -1515,32 +1517,85 @@
       return;
     }
 
+    const setBannerMessage = (text) => {
+      if (bannerText && text) bannerText.textContent = text;
+    };
+
     const showBannerAlways = () => {
       if (!banner) return;
       banner.style.display = '';
       banner.classList.add('show');
     };
 
+    const refreshSwAndPrompt = async () => {
+      if (!('serviceWorker' in navigator)) return;
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update().catch(() => {})));
+      } catch (_) {}
+    };
+
+    const getManualInstallSteps = () => {
+      const ua = navigator.userAgent || '';
+      if (isIOS) {
+        return 'Нажмите «Поделиться» внизу Safari → «На экран «Домой»» → «Добавить».';
+      }
+      if (/YaBrowser/i.test(ua)) {
+        return 'Откройте меню ⋮ в Яндекс Браузере → «Добавить на главный экран» или «Установить приложение».';
+      }
+      if (/SamsungBrowser/i.test(ua)) {
+        return 'Откройте меню ☰ в Samsung Internet → «Добавить страницу на» → «Экран приложений».';
+      }
+      if (/Firefox|FxiOS/i.test(ua)) {
+        return 'Откройте меню ⋮ в Firefox → «Установить» / «Добавить на главный экран».';
+      }
+      return 'Откройте меню браузера (⋮) → «Добавить на главный экран» / «Установить приложение».';
+    };
+
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
+      if (bannerBtn) bannerBtn.textContent = 'Установить';
+      setBannerMessage('Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.');
       showBannerAlways();
     });
 
     bannerBtn?.addEventListener('click', async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        try {
-          await deferredPrompt.userChoice;
-        } catch (_) {}
-        deferredPrompt = null;
+      if (promptInFlight) return;
+      promptInFlight = true;
+
+      try {
+        if (!deferredPrompt) {
+          await refreshSwAndPrompt();
+        }
+
+        if (deferredPrompt) {
+          const promptEvent = deferredPrompt;
+          deferredPrompt = null;
+          promptEvent.prompt();
+          const choice = await promptEvent.userChoice.catch(() => null);
+          if (choice && choice.outcome === 'accepted') {
+            if (typeof showToast === 'function') {
+              showToast('Ярлык добавляется на рабочий стол');
+            }
+          }
+          showBannerAlways();
+          return;
+        }
+
+        if (isIOS) {
+          iosModal?.classList.add('show');
+          return;
+        }
+
+        const guide = getManualInstallSteps();
+        setBannerMessage('Если окно установки не открылось: ' + guide);
+        if (typeof showToast === 'function') {
+          showToast(guide);
+        }
+      } finally {
+        promptInFlight = false;
         showBannerAlways();
-        return;
-      }
-      if (isIOS) {
-        iosModal?.classList.add('show');
-      } else if (typeof showToast === 'function') {
-        showToast('Откройте меню браузера и выберите «Добавить на главный экран»');
       }
     });
 
@@ -1568,6 +1623,7 @@
       ) {
         applyStandaloneState();
       } else {
+        setBannerMessage('Ярлык установлен. При повторном удалении нажмите «Установить» снова.');
         showBannerAlways();
       }
     });
@@ -1581,6 +1637,7 @@
         return;
       }
       showBannerAlways();
+      refreshSwAndPrompt();
     };
 
     if (document.readyState === 'loading') {
