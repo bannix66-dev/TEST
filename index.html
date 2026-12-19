@@ -568,145 +568,199 @@ window.location.reload();
 });
 }
 (() => {
-const isStandalone =
-matchMedia('(display-mode: standalone)').matches ||
-matchMedia('(display-mode: fullscreen)').matches ||
-matchMedia('(display-mode: minimal-ui)').matches ||
-navigator.standalone === true;
-const isIOS =
-/iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
-(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const banner = document.getElementById('installBanner');
-const bannerText = document.getElementById('installBannerText');
-const bannerBtn = document.getElementById('installBannerBtn');
-const dismissBtn = document.getElementById('installDismissBtn');
-const iosModal = document.getElementById('iosInstallModal');
-const iosCloseBtn = document.getElementById('iosModalCloseBtn');
-let deferredPrompt = null;
-let promptInFlight = false;
-const applyStandaloneState = () => {
-document.documentElement.classList.add('is-standalone-app');
-document.body?.classList.add('is-standalone-app');
-banner?.classList.remove('show');
-if (banner) banner.style.display = 'none';
-iosModal?.classList.remove('show');
-};
-if (isStandalone) {
-applyStandaloneState();
-return;
-}
-const setBannerMessage = (text) => {
-if (bannerText && text) bannerText.textContent = text;
-};
-const showBannerAlways = () => {
-if (!banner) return;
-banner.style.display = '';
-banner.classList.add('show');
-};
-const refreshSwAndPrompt = async () => {
-if (!('serviceWorker' in navigator)) return;
-try {
-const regs = await navigator.serviceWorker.getRegistrations();
-await Promise.all(regs.map((r) => r.update().catch(() => {})));
-} catch (_) {}
-};
-const getManualInstallSteps = () => {
-const ua = navigator.userAgent || '';
-if (isIOS) {
-return 'Нажмите «Поделиться» внизу Safari → «На экран «Домой»» → «Добавить».';
-}
-if (/YaBrowser/i.test(ua)) {
-return 'Откройте меню ⋮ в Яндекс Браузере → «Добавить на главный экран» или «Установить приложение».';
-}
-if (/SamsungBrowser/i.test(ua)) {
-return 'Откройте меню ☰ в Samsung Internet → «Добавить страницу на» → «Экран приложений».';
-}
-if (/Firefox|FxiOS/i.test(ua)) {
-return 'Откройте меню ⋮ в Firefox → «Установить» / «Добавить на главный экран».';
-}
-return 'Откройте меню браузера (⋮) → «Добавить на главный экран» / «Установить приложение».';
-};
-window.addEventListener('beforeinstallprompt', (e) => {
-e.preventDefault();
-deferredPrompt = e;
-if (bannerBtn) bannerBtn.textContent = 'Установить';
-setBannerMessage('Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.');
-showBannerAlways();
-});
-bannerBtn?.addEventListener('click', async () => {
-if (promptInFlight) return;
-promptInFlight = true;
-try {
-if (!deferredPrompt) {
-await refreshSwAndPrompt();
-}
-if (deferredPrompt) {
-const promptEvent = deferredPrompt;
-deferredPrompt = null;
-promptEvent.prompt();
-const choice = await promptEvent.userChoice.catch(() => null);
-if (choice && choice.outcome === 'accepted') {
-if (typeof showToast === 'function') {
-showToast('Ярлык добавляется на рабочий стол');
-}
-}
-showBannerAlways();
-return;
-}
-if (isIOS) {
-iosModal?.classList.add('show');
-return;
-}
-const guide = getManualInstallSteps();
-setBannerMessage('Если окно установки не открылось: ' + guide);
-if (typeof showToast === 'function') {
-showToast(guide);
-}
-} finally {
-promptInFlight = false;
-showBannerAlways();
-}
-});
-dismissBtn?.addEventListener('click', () => {
-showBannerAlways();
-});
-iosCloseBtn?.addEventListener('click', () => {
-iosModal?.classList.remove('show');
-showBannerAlways();
-});
-iosModal?.addEventListener('click', (e) => {
-if (e.target === iosModal) {
-iosModal.classList.remove('show');
-showBannerAlways();
-}
-});
-window.addEventListener('appinstalled', () => {
-deferredPrompt = null;
-if (
-matchMedia('(display-mode: standalone)').matches ||
-navigator.standalone === true
-) {
-applyStandaloneState();
-} else {
-setBannerMessage('Ярлык установлен. При повторном удалении нажмите «Установить» снова.');
-showBannerAlways();
-}
-});
-const initBanner = () => {
-if (
-matchMedia('(display-mode: standalone)').matches ||
-navigator.standalone === true
-) {
-applyStandaloneState();
-return;
-}
-showBannerAlways();
-refreshSwAndPrompt();
-};
-if (document.readyState === 'loading') {
-window.addEventListener('DOMContentLoaded', initBanner);
-} else {
-initBanner();
-}
+  const isStandalone =
+    matchMedia('(display-mode: standalone)').matches ||
+    matchMedia('(display-mode: fullscreen)').matches ||
+    matchMedia('(display-mode: minimal-ui)').matches ||
+    navigator.standalone === true;
+
+  const banner = document.getElementById('installBanner');
+  const bannerText = document.getElementById('installBannerText');
+  const bannerBtn = document.getElementById('installBannerBtn');
+  const dismissBtn = document.getElementById('installDismissBtn');
+  const iosModal = document.getElementById('iosInstallModal');
+  const iosCloseBtn = document.getElementById('iosModalCloseBtn');
+
+  let deferredPrompt = null;
+  let promptInFlight = false;
+
+  const applyStandaloneState = () => {
+    document.documentElement.classList.add('is-standalone-app');
+    document.body?.classList.add('is-standalone-app');
+    if (banner) {
+      banner.classList.remove('show');
+      banner.style.display = 'none';
+    }
+    iosModal?.classList.remove('show');
+  };
+
+  if (isStandalone) {
+    applyStandaloneState();
+    return;
+  }
+
+  const detectBrowser = () => {
+    const ua = navigator.userAgent || '';
+    const isIOS =
+      /iPad|iPhone|iPod/.test(ua) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    if (isIOS) return { id: 'ios', name: 'Safari (iOS)', hasNativePrompt: false };
+    if (/OPR|OPT|OPiOS/i.test(ua)) return { id: 'opera', name: 'Opera', hasNativePrompt: false };
+    if (/YaBrowser/i.test(ua)) return { id: 'yandex', name: 'Яндекс Браузер', hasNativePrompt: true };
+    if (/SamsungBrowser/i.test(ua)) return { id: 'samsung', name: 'Samsung Internet', hasNativePrompt: true };
+    if (/EdgA|EdgiOS|Edg\//i.test(ua)) return { id: 'edge', name: 'Microsoft Edge', hasNativePrompt: true };
+    if (/Firefox|FxiOS/i.test(ua)) return { id: 'firefox', name: 'Firefox', hasNativePrompt: false };
+    if (/CriOS/i.test(ua)) return { id: 'chrome-ios', name: 'Chrome (iOS)', hasNativePrompt: false };
+    if (/Chrome|Chromium/i.test(ua)) return { id: 'chromium', name: 'Chrome', hasNativePrompt: true };
+    if (/Safari/i.test(ua)) return { id: 'safari', name: 'Safari', hasNativePrompt: false };
+    return { id: 'other', name: 'браузер', hasNativePrompt: false };
+  };
+
+  const browser = detectBrowser();
+
+  const getGuideText = () => {
+    switch (browser.id) {
+      case 'ios':
+        return 'В Safari нажмите «Поделиться» → «На экран «Домой»» → «Добавить».';
+      case 'opera':
+        return 'В Opera нажмите меню (⋮ / ☰) → «Добавить на главный экран» или «Установить приложение».';
+      case 'yandex':
+        return 'В Яндекс Браузере нажмите меню ⋮ → «Добавить на главный экран».';
+      case 'samsung':
+        return 'В Samsung Internet нажмите меню ☰ → «Добавить страницу на» → «Экран приложений».';
+      case 'edge':
+        return 'В Edge нажмите меню ⋯ → «Приложения» → «Установить этот сайт как приложение».';
+      case 'firefox':
+        return 'В Firefox нажмите меню ⋮ → «Установить» или «Добавить на главный экран».';
+      case 'chrome-ios':
+        return 'На iPhone/iPad установка ярлыка доступна через Safari: «Поделиться» → «На экран «Домой»».';
+      case 'safari':
+        return 'В Safari выберите «Файл» → «Добавить в Dock» (или «На экран «Домой»» на iOS).';
+      default:
+        return 'Откройте меню браузера и выберите «Добавить на главный экран».';
+    }
+  };
+
+  const setBannerMessage = (text) => {
+    if (bannerText && text) bannerText.textContent = text;
+  };
+
+  const showBannerAlways = () => {
+    if (!banner) return;
+    banner.style.display = '';
+    banner.classList.add('show');
+  };
+
+  const syncButtonForState = () => {
+    if (!bannerBtn) return;
+    if (deferredPrompt) {
+      bannerBtn.textContent = 'Установить';
+      setBannerMessage('Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.');
+      return;
+    }
+    if (browser.id === 'ios') {
+      bannerBtn.textContent = 'Как установить';
+      setBannerMessage('Добавьте «ИНТЕГРА» на экран «Домой» через меню Safari.');
+      return;
+    }
+    if (browser.hasNativePrompt) {
+      bannerBtn.textContent = 'Установить';
+      setBannerMessage('Установите «ИНТЕГРА» на рабочий стол (если окно не откроется — подскажем шаги).');
+      return;
+    }
+    bannerBtn.textContent = 'Инструкция';
+    setBannerMessage(`В ${browser.name} автоустановка недоступна — откройте шаги добавления ярлыка.`);
+  };
+
+  const refreshSw = async () => {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.update().catch(() => {})));
+    } catch (_) {}
+  };
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    syncButtonForState();
+    showBannerAlways();
+  });
+
+  bannerBtn?.addEventListener('click', async () => {
+    if (promptInFlight) return;
+    promptInFlight = true;
+
+    try {
+      if (deferredPrompt) {
+        const promptEvent = deferredPrompt;
+        deferredPrompt = null;
+        promptEvent.prompt();
+        const choice = await promptEvent.userChoice.catch(() => null);
+        if (choice?.outcome === 'accepted' && typeof showToast === 'function') {
+          showToast('Ярлык добавляется на рабочий стол');
+        }
+        syncButtonForState();
+        showBannerAlways();
+        return;
+      }
+
+      if (browser.id === 'ios') {
+        iosModal?.classList.add('show');
+        return;
+      }
+
+      await refreshSw();
+      const guide = getGuideText();
+      setBannerMessage(guide);
+      if (typeof showToast === 'function') showToast(guide);
+    } finally {
+      promptInFlight = false;
+      showBannerAlways();
+    }
+  });
+
+  dismissBtn?.addEventListener('click', () => {
+    showBannerAlways();
+  });
+
+  iosCloseBtn?.addEventListener('click', () => {
+    iosModal?.classList.remove('show');
+    showBannerAlways();
+  });
+
+  iosModal?.addEventListener('click', (e) => {
+    if (e.target === iosModal) {
+      iosModal.classList.remove('show');
+      showBannerAlways();
+    }
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+      applyStandaloneState();
+    } else {
+      setBannerMessage('Ярлык установлен. При повторном удалении нажмите кнопку снова.');
+      showBannerAlways();
+    }
+  });
+
+  const init = () => {
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+      applyStandaloneState();
+      return;
+    }
+    syncButtonForState();
+    showBannerAlways();
+    refreshSw();
+  };
+
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();
 </script></body></html>
