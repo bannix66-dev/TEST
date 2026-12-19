@@ -493,13 +493,7 @@
       </div>
 
 
-      <div class="install-banner" id="installBanner" role="region" aria-label="Установка приложения">
-        <span id="installBannerText">Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.</span>
-        <div class="install-banner-actions">
-          <button type="button" class="install-btn" id="installBannerBtn">Установить</button>
-          <button type="button" class="install-dismiss" id="installDismissBtn" aria-label="Закрыть">✕</button>
-        </div>
-      </div>
+
       <div class="form-body">
         <div class="field-group">
           <label for="fleet">Флот (запоминается):</label>
@@ -1235,158 +1229,162 @@
 <script>
   (function () {
     const STORAGE_INSTALLED = 'integra_pwa_installed_v1';
-    const STORAGE_DISMISSED = 'integra_pwa_dismissed_v1';
+    const STORAGE_IOS_SEEN = 'integra_ios_guide_shown_v1';
+    const DB_NAME = 'integra_pwa_meta_db';
+    const STORE_NAME = 'flags';
+    const COOKIE_KEY = 'integra_pwa_installed';
 
     const isStandalone =
       window.matchMedia('(display-mode: standalone)').matches ||
       window.navigator.standalone === true;
 
-    function markInstalled() {
+    function setCookieFlag() {
       try {
-        localStorage.setItem(STORAGE_INSTALLED, '1');
-        localStorage.removeItem(STORAGE_DISMISSED);
+        document.cookie = COOKIE_KEY + '=1; max-age=315360000; path=/; SameSite=Lax';
       } catch (_) {}
     }
 
-    function isMarkedInstalled() {
+    function hasCookieFlag() {
       try {
-        return localStorage.getItem(STORAGE_INSTALLED) === '1';
+        return document.cookie.split(';').some((c) => c.trim() === COOKIE_KEY + '=1');
       } catch (_) {
         return false;
       }
     }
 
-    function isDismissed() {
-      try {
-        return localStorage.getItem(STORAGE_DISMISSED) === '1';
-      } catch (_) {
-        return false;
-      }
+    function openMetaDb() {
+      return new Promise((resolve) => {
+        if (!('indexedDB' in window)) return resolve(null);
+        try {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch (_) {
+          resolve(null);
+        }
+      });
     }
 
-    // Если приложение уже запущено как установленное — фиксируем флаг и не показываем окно
+    async function setIdbFlag() {
+      const db = await openMetaDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put('1', 'installed');
+      } catch (_) {}
+    }
+
+    async function hasIdbFlag() {
+      const db = await openMetaDb();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).get('installed');
+          req.onsuccess = () => resolve(req.result === '1');
+          req.onerror = () => resolve(false);
+        } catch (_) {
+          resolve(false);
+        }
+      });
+    }
+
+    function setStorageFlags() {
+      setCookieFlag();
+      try {
+        localStorage.setItem(STORAGE_INSTALLED, '1');
+        localStorage.setItem(STORAGE_IOS_SEEN, '1');
+      } catch (_) {}
+      try {
+        sessionStorage.setItem(STORAGE_INSTALLED, '1');
+      } catch (_) {}
+      setIdbFlag();
+    }
+
+    function hasSyncInstalledFlag() {
+      if (isStandalone) return true;
+      if (hasCookieFlag()) return true;
+      try {
+        if (localStorage.getItem(STORAGE_INSTALLED) === '1') return true;
+        if (localStorage.getItem(STORAGE_IOS_SEEN) === '1') return true;
+      } catch (_) {}
+      try {
+        if (sessionStorage.getItem(STORAGE_INSTALLED) === '1') return true;
+      } catch (_) {}
+      return false;
+    }
+
+    const iosModal = document.getElementById('iosInstallModal');
+    const iosCloseBtn = document.getElementById('iosModalCloseBtn');
+
+    function hideModal() {
+      if (iosModal) iosModal.classList.remove('show');
+    }
+
+    function markInstalledAndHide() {
+      setStorageFlags();
+      hideModal();
+    }
+
     if (isStandalone) {
-      markInstalled();
+      setStorageFlags();
+      hideModal();
       return;
     }
 
-    // Если в браузере поддерживается getInstalledRelatedApps и приложение реально установлено — скрываем
-    async function checkRelatedAppsInstalled() {
+    if (iosCloseBtn) {
+      iosCloseBtn.addEventListener('click', markInstalledAndHide);
+    }
+    if (iosModal) {
+      iosModal.addEventListener('click', (e) => {
+        if (e.target === iosModal) markInstalledAndHide();
+      });
+    }
+
+    window.addEventListener('appinstalled', markInstalledAndHide);
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (hasSyncInstalledFlag()) {
+        hideModal();
+        return;
+      }
+
+      if (await hasIdbFlag()) {
+        setStorageFlags();
+        hideModal();
+        return;
+      }
+
       if (navigator.getInstalledRelatedApps) {
         try {
           const related = await navigator.getInstalledRelatedApps();
           if (Array.isArray(related) && related.length > 0) {
-            markInstalled();
-            return true;
+            markInstalledAndHide();
+            return;
           }
         } catch (_) {}
       }
-      return false;
-    }
-
-    const ua = navigator.userAgent || '';
-    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|YaBrowser/.test(ua);
-
-    const banner = document.getElementById('installBanner');
-    const bannerText = document.getElementById('installBannerText');
-    const bannerBtn = document.getElementById('installBannerBtn');
-    const dismissBtn = document.getElementById('installDismissBtn');
-    const iosModal = document.getElementById('iosInstallModal');
-    const iosCloseBtn = document.getElementById('iosModalCloseBtn');
-
-    let deferredPrompt = null;
-
-    function hideInstallUI() {
-      if (banner) banner.classList.remove('show');
-      if (iosModal) iosModal.classList.remove('show');
-    }
-
-    function openIosModal() {
-      if (isMarkedInstalled() || isDismissed()) return;
-      if (iosModal) iosModal.classList.add('show');
-    }
-
-    function closeIosModal() {
-      if (iosModal) iosModal.classList.remove('show');
-    }
-
-    if (iosCloseBtn) {
-      iosCloseBtn.addEventListener('click', closeIosModal);
-    }
-    if (iosModal) {
-      iosModal.addEventListener('click', (e) => {
-        if (e.target === iosModal) closeIosModal();
-      });
-    }
-    if (dismissBtn) {
-      dismissBtn.addEventListener('click', () => {
-        try { localStorage.setItem(STORAGE_DISMISSED, '1'); } catch (_) {}
-        hideInstallUI();
-      });
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      if (isMarkedInstalled() || isDismissed()) return;
-      if (bannerText) {
-        bannerText.textContent = 'Установите приложение «ИНТЕГРА» на рабочий стол.';
-      }
-      if (banner) banner.classList.add('show');
-    });
-
-    if (bannerBtn) {
-      bannerBtn.addEventListener('click', async () => {
-        if (deferredPrompt) {
-          deferredPrompt.prompt();
-          const choice = await deferredPrompt.userChoice;
-          deferredPrompt = null;
-          if (choice && choice.outcome === 'accepted') {
-            markInstalled();
-            hideInstallUI();
-          }
-        } else if (isIOS) {
-          openIosModal();
-        }
-      });
-    }
-
-    window.addEventListener('appinstalled', () => {
-      deferredPrompt = null;
-      markInstalled();
-      hideInstallUI();
-    });
-
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (isMarkedInstalled()) {
-        hideInstallUI();
-        return;
-      }
-      if (await checkRelatedAppsInstalled()) {
-        hideInstallUI();
-        return;
-      }
-      if (isDismissed()) {
-        hideInstallUI();
-        return;
-      }
 
       if (isIOS) {
-        if (bannerText) {
-          bannerText.textContent = isSafari
-            ? 'Добавьте «ИНТЕГРА» на экран «Домой» в Safari.'
-            : 'Для установки на iOS откройте ссылку в Safari → «На экран «Домой»».';
-        }
-        if (banner) banner.classList.add('show');
-        setTimeout(() => {
-          if (!window.navigator.standalone && !isMarkedInstalled() && !isDismissed()) {
-            openIosModal();
+        setTimeout(async () => {
+          if (hasSyncInstalledFlag() || (await hasIdbFlag())) {
+            hideModal();
+            return;
+          }
+          if (iosModal) {
+            setStorageFlags();
+            iosModal.classList.add('show');
           }
         }, 700);
-      } else if (banner) {
-        bannerText.textContent = 'Установите приложение через меню браузера или нажмите «Установить».';
-        banner.classList.add('show');
       }
     });
   })();
