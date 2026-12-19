@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -190,6 +190,10 @@
     textarea[aria-disabled="true"]:hover {
       background: #FAFBFD;
       border-color: #F0F3F6;
+    }
+
+    .field-group.is-hidden-field {
+      display: none;
     }
 
     .row-2 {
@@ -1021,10 +1025,14 @@
     }
 
     function setCommentDisabled(el, disabled, placeholderText) {
+      const group = el.closest(".field-group");
       el.disabled = disabled;
       el.readOnly = disabled;
       el.tabIndex = disabled ? -1 : 0;
       el.setAttribute("aria-disabled", disabled ? "true" : "false");
+      if (group) {
+        group.classList.toggle("is-hidden-field", disabled);
+      }
       if (disabled) {
         el.value = "";
         el.placeholder = "";
