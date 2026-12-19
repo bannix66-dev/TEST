@@ -568,7 +568,7 @@ window.location.reload();
 });
 }
 (() => {
-  const isStandalone =
+  const getStandaloneState = () =>
     matchMedia('(display-mode: standalone)').matches ||
     matchMedia('(display-mode: fullscreen)').matches ||
     matchMedia('(display-mode: minimal-ui)').matches ||
@@ -594,7 +594,7 @@ window.location.reload();
     iosModal?.classList.remove('show');
   };
 
-  if (isStandalone) {
+  if (getStandaloneState()) {
     applyStandaloneState();
     return;
   }
@@ -618,6 +618,7 @@ window.location.reload();
   };
 
   const browser = detectBrowser();
+  const isSafariBrowser = browser.id === 'ios' || browser.id === 'safari';
 
   const getGuideText = () => {
     switch (browser.id) {
@@ -647,6 +648,10 @@ window.location.reload();
   };
 
   const showBannerAlways = () => {
+    if (getStandaloneState()) {
+      applyStandaloneState();
+      return;
+    }
     if (!banner) return;
     banner.style.display = '';
     banner.classList.add('show');
@@ -660,8 +665,13 @@ window.location.reload();
       return;
     }
     if (browser.id === 'ios') {
-      bannerBtn.textContent = 'Как установить';
-      setBannerMessage('Добавьте «ИНТЕГРА» на экран «Домой» через меню Safari.');
+      bannerBtn.textContent = 'Инструкция';
+      setBannerMessage('Safari: «Поделиться» → «На экран «Домой»» → «Добавить».');
+      return;
+    }
+    if (browser.id === 'safari') {
+      bannerBtn.textContent = 'Инструкция';
+      setBannerMessage('Safari: «Файл» → «Добавить в Dock».');
       return;
     }
     if (browser.hasNativePrompt) {
@@ -683,12 +693,20 @@ window.location.reload();
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
+    if (getStandaloneState()) {
+      applyStandaloneState();
+      return;
+    }
     deferredPrompt = e;
     syncButtonForState();
     showBannerAlways();
   });
 
   bannerBtn?.addEventListener('click', async () => {
+    if (getStandaloneState()) {
+      applyStandaloneState();
+      return;
+    }
     if (promptInFlight) return;
     promptInFlight = true;
 
@@ -739,7 +757,7 @@ window.location.reload();
 
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+    if (getStandaloneState()) {
       applyStandaloneState();
     } else {
       setBannerMessage('Ярлык установлен. При повторном удалении нажмите кнопку снова.');
@@ -748,13 +766,13 @@ window.location.reload();
   });
 
   const init = () => {
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) {
+    if (getStandaloneState()) {
       applyStandaloneState();
       return;
     }
     syncButtonForState();
     showBannerAlways();
-    refreshSw();
+    if (!isSafariBrowser) refreshSw();
   };
 
   if (document.readyState === 'loading') {
