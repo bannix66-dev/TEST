@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
@@ -56,6 +56,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      width: 100%;
       padding: 14px 20px;
       background: var(--navy);
       border-bottom: 4px solid var(--lime);
@@ -141,6 +142,16 @@
     textarea::placeholder {
       color: var(--text-muted);
       font-weight: 400;
+    }
+
+    select.placeholder-selected {
+      color: var(--text-muted);
+      font-weight: 400;
+    }
+
+    select.placeholder-selected option {
+      color: var(--text);
+      font-weight: 500;
     }
 
     input:hover,
@@ -516,7 +527,7 @@
 
         <div class="field-group">
           <label for="field">Месторождение:</label>
-          <input id="field" type="text" placeholder="Введите месторождение" />
+          <input id="field" type="text" placeholder="" />
         </div>
 
         <div class="field-group">
@@ -538,7 +549,6 @@
         <div class="field-group">
           <label for="operation">Что цементируем?</label>
           <select id="operation" aria-label="Что цементируем?"></select>
-          <div class="hint-inline">Список отсортирован по возрастанию.</div>
         </div>
 
         <div class="field-group">
@@ -620,13 +630,13 @@
         <div class="field-group">
           <label for="timeStart">Время начала (дд.мм.гггг чч:мм):</label>
           <input id="timeStart" type="text" inputmode="numeric" placeholder="" class="datetime-field" />
-          <div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр (дд.мм.гггг чч:мм)</div>
+          <div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div>
         </div>
 
         <div class="field-group">
           <label for="timeEnd">Время окончания (дд.мм.гггг чч:мм):</label>
           <input id="timeEnd" type="text" inputmode="numeric" placeholder="" class="datetime-field" />
-          <div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр (дд.мм.гггг чч:мм)</div>
+          <div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div>
         </div>
 
         <div class="field-group">
@@ -639,7 +649,7 @@
 
         <div class="field-group">
           <label for="devComment">Комментарий отклонения:</label>
-          <textarea id="devComment" class="auto-grow" rows="1" placeholder="Введите комментарий отклонения"></textarea>
+          <textarea id="devComment" class="auto-grow" rows="1" placeholder=""></textarea>
         </div>
 
         <div class="field-group">
@@ -650,7 +660,7 @@
 
         <div class="field-group">
           <label for="npvComment">Комментарий НПВ:</label>
-          <textarea id="npvComment" class="auto-grow" rows="1" placeholder="Введите комментарий НПВ"></textarea>
+          <textarea id="npvComment" class="auto-grow" rows="1" placeholder=""></textarea>
         </div>
 
         <div class="actions">
@@ -734,6 +744,8 @@
 
     const STORAGE_FLEET = "oilfield_saved_fleet";
     const STORAGE_MASTER = "oilfield_saved_master";
+    const STORAGE_CUSTOMER = "oilfield_saved_customer";
+    const STORAGE_CONTRACTOR = "oilfield_saved_contractor";
 
     const els = {
       fleet: document.getElementById("fleet"),
@@ -783,6 +795,11 @@
 
     function populateOperations() {
       els.operation.innerHTML = "";
+      const emptyOpt = document.createElement("option");
+      emptyOpt.value = "";
+      emptyOpt.textContent = "";
+      els.operation.appendChild(emptyOpt);
+
       const OPERATION_LABELS = {
         "LOT": "LOT (тест на утечку)"
       };
@@ -797,22 +814,32 @@
 
     function populateCustomers() {
       els.customer.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Выберите заказчика";
+      els.customer.appendChild(placeholder);
       CUSTOMERS.forEach((name) => {
         const opt = document.createElement("option");
         opt.value = name;
         opt.textContent = name;
         els.customer.appendChild(opt);
       });
+      els.customer.selectedIndex = 0;
     }
 
     function populateContractors() {
       els.contractor.innerHTML = "";
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Выберите подрядчика";
+      els.contractor.appendChild(placeholder);
       CONTRACTORS.forEach((name) => {
         const opt = document.createElement("option");
         opt.value = name;
         opt.textContent = name;
         els.contractor.appendChild(opt);
       });
+      els.contractor.selectedIndex = 0;
     }
 
     function sanitizeDigitsOnly(val) {
@@ -978,11 +1005,21 @@
       el.style.height = targetH + "px";
     }
 
+    function syncPlaceholderSelects() {
+      [els.customer, els.contractor].forEach((sel) => {
+        if (!sel) return;
+        sel.classList.toggle("placeholder-selected", !sel.value);
+      });
+    }
+
     function syncConditionalInputs() {
       const npvIsZero = isZeroNpvValue(els.npv.value);
       els.npvComment.disabled = npvIsZero;
       if (npvIsZero) {
         els.npvComment.value = "";
+        els.npvComment.placeholder = "";
+      } else {
+        els.npvComment.placeholder = "Введите комментарий НПВ";
       }
       autoResizeTextarea(els.npvComment);
 
@@ -990,6 +1027,9 @@
       els.devComment.disabled = !hasDeviations;
       if (!hasDeviations) {
         els.devComment.value = "";
+        els.devComment.placeholder = "";
+      } else {
+        els.devComment.placeholder = "Введите комментарий отклонения";
       }
       autoResizeTextarea(els.devComment);
     }
@@ -1042,12 +1082,33 @@
           els.fleet.selectedIndex = 0;
         }
         els.master.value = formatMasterFioStrict(localStorage.getItem(STORAGE_MASTER) || "");
+        const savedCustomer = localStorage.getItem(STORAGE_CUSTOMER) || "";
+        if (savedCustomer && CUSTOMERS.includes(savedCustomer)) {
+          els.customer.value = savedCustomer;
+        }
+        const savedContractor = localStorage.getItem(STORAGE_CONTRACTOR) || "";
+        if (savedContractor && CONTRACTORS.includes(savedContractor)) {
+          els.contractor.value = savedContractor;
+        }
       } catch (_) {}
+      syncPlaceholderSelects();
     }
 
     function bindEvents() {
       els.fleet.addEventListener("change", () => {
         try { localStorage.setItem(STORAGE_FLEET, els.fleet.value); } catch (_) {}
+        refreshPreview();
+      });
+
+      els.customer.addEventListener("change", () => {
+        try { localStorage.setItem(STORAGE_CUSTOMER, els.customer.value); } catch (_) {}
+        syncPlaceholderSelects();
+        refreshPreview();
+      });
+
+      els.contractor.addEventListener("change", () => {
+        try { localStorage.setItem(STORAGE_CONTRACTOR, els.contractor.value); } catch (_) {}
+        syncPlaceholderSelects();
         refreshPreview();
       });
 
@@ -1064,7 +1125,7 @@
           els.master.setSelectionRange(formatted.length, formatted.length);
         }
         try { localStorage.setItem(STORAGE_MASTER, formatMasterFioStrict(formatted)); } catch (_) {}
-        refreshPreview();
+          refreshPreview();
       });
 
       els.master.addEventListener("blur", () => {
@@ -1073,7 +1134,7 @@
           els.master.value = strict;
         }
         try { localStorage.setItem(STORAGE_MASTER, strict); } catch (_) {}
-        refreshPreview();
+          refreshPreview();
       });
 
       document.querySelectorAll(".decimal-field").forEach((el) => {
@@ -1138,6 +1199,18 @@
         syncConditionalInputs();
         refreshPreview();
       });
+
+      function normalizeNpvEmptyToZero() {
+        const cleaned = sanitizeNpvHoursMinutes(els.npv.value).trim();
+        if (!cleaned || /^[,]+$/.test(cleaned)) {
+          els.npv.value = "0";
+          syncConditionalInputs();
+          refreshPreview();
+        }
+      }
+
+      els.npv.addEventListener("blur", normalizeNpvEmptyToZero);
+      els.npv.addEventListener("change", normalizeNpvEmptyToZero);
 
       document.querySelectorAll('input[name="deviations"]').forEach((rb) => {
         rb.addEventListener("change", () => {
@@ -1211,8 +1284,7 @@
         });
         els.npv.value = "0";
 
-        els.customer.selectedIndex = 0;
-        els.contractor.selectedIndex = 0;
+        // Заказчик и подрядчик сохраняются между отчетами
         els.operation.selectedIndex = 0;
         els.ocrType.selectedIndex = 0;
         document.querySelector('input[name="circulation"][value="+"]').checked = true;
