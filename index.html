@@ -761,6 +761,14 @@ window.location.reload();
     if (!isSafariBrowser) refreshSw();
   };
 
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+(() => {
   const isIosDevice = () => {
     const ua = navigator.userAgent || '';
     return (
@@ -775,32 +783,36 @@ window.location.reload();
     copyBtn.style.display = isIosDevice() ? '' : 'none';
   };
 
-  const copyBtn = document.getElementById('btnCopyForSend');
-  copyBtn?.addEventListener('click', async () => {
-    const text = typeof buildReportText === 'function' ? buildReportText() : '';
-    try {
-      await navigator.clipboard.writeText(text);
-      if (typeof showToast === 'function') showToast('Отчет скопирован для отправки');
-    } catch (_) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      if (typeof showToast === 'function') showToast('Отчет скопирован для отправки');
-    }
-  });
+  const bindIosCopyBtn = () => {
+    const copyBtn = document.getElementById('btnCopyForSend');
+    if (!copyBtn || copyBtn.dataset.bound === '1') return;
+    copyBtn.dataset.bound = '1';
+    copyBtn.addEventListener('click', async () => {
+      const text = typeof buildReportText === 'function' ? buildReportText() : '';
+      try {
+        await navigator.clipboard.writeText(text);
+        if (typeof showToast === 'function') showToast('Отчет скопирован для отправки');
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (typeof showToast === 'function') showToast('Отчет скопирован для отправки');
+      }
+    });
+  };
 
-  syncIosCopyBtn();
-  window.addEventListener('pageshow', syncIosCopyBtn);
-  matchMedia('(display-mode: standalone)').addEventListener?.('change', syncIosCopyBtn);
-
-  if (document.readyState === 'loading') {
-    window.addEventListener('DOMContentLoaded', () => { init(); syncIosCopyBtn(); });
-  } else {
-    init();
+  const initIosCopy = () => {
+    bindIosCopyBtn();
     syncIosCopyBtn();
+  };
+
+  initIosCopy();
+  window.addEventListener('pageshow', syncIosCopyBtn);
+  if (document.readyState === 'loading') {
+    window.addEventListener('DOMContentLoaded', initIosCopy);
   }
 })();
 </script></body></html>
