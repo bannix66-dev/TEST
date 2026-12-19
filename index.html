@@ -102,6 +102,75 @@
       color: var(--navy-dark);
     }
 
+    .is-standalone-app .header-clear-btn,
+    .is-standalone-app .header-spacer {
+      display: none !important;
+    }
+
+    @media (display-mode: standalone) {
+      .header-clear-btn,
+      .header-spacer {
+        display: none !important;
+      }
+    }
+
+    .clear-guide-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 26, 40, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 250;
+    }
+
+    .clear-guide-backdrop.show {
+      display: flex;
+    }
+
+    .clear-guide-modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 2px solid var(--navy);
+      border-top: 5px solid var(--lime);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: 0 14px 36px rgba(15, 26, 40, 0.35);
+    }
+
+    .clear-guide-title {
+      margin: 0 0 6px;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--navy-dark);
+    }
+
+    .clear-guide-browser {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .clear-guide-steps {
+      margin: 0 0 14px;
+      padding-left: 18px;
+      font-size: 13.5px;
+      color: var(--text);
+    }
+
+    .clear-guide-steps li {
+      margin-bottom: 6px;
+    }
+
+    .clear-guide-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
     .form-body {
       padding: 8px 20px 0;
     }
@@ -716,6 +785,18 @@
           <div class="preview-title">Предпросмотр текста отчета</div>
           <pre id="previewText"></pre>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="clear-guide-backdrop" id="clearGuideModal" role="dialog" aria-modal="true" aria-labelledby="clearGuideTitle">
+    <div class="clear-guide-modal">
+      <h2 class="clear-guide-title" id="clearGuideTitle">Очистка данных и куки сайта</h2>
+      <p class="clear-guide-browser" id="clearGuideBrowser"></p>
+      <ol class="clear-guide-steps" id="clearGuideSteps"></ol>
+      <div class="clear-guide-actions">
+        <button type="button" class="action-btn btn-primary" id="clearGuideConfirmBtn">Очистить доступные данные и обновить</button>
+        <button type="button" class="action-btn btn-secondary" id="clearGuideCloseBtn">Закрыть</button>
       </div>
     </div>
   </div>
@@ -1345,25 +1426,122 @@
         showToast("Поля очищены (Флот и ФИО сохранены)");
       });
 
+      const detectBrowserGuide = () => {
+        const ua = navigator.userAgent || "";
+        const isStandaloneNow = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+        if (isStandaloneNow) {
+          return {
+            name: "Установленное приложение / ярлык",
+            steps: [
+              "В режиме установленного приложения кнопка очистки скрыта.",
+              "Чтобы полностью сбросить данные и куки, удалите ярлык с рабочего стола или откройте сайт в браузере."
+            ]
+          };
+        }
+        if (/YaBrowser/i.test(ua)) {
+          return {
+            name: "Яндекс Браузер",
+            steps: [
+              "Нажмите значок замка/настроек слева от адресной строки (или меню ⋮ → Настройки сайта).",
+              "Выберите «Очистить данные сайта» / «Cookies и данные сайтов».",
+              "Либо нажмите кнопку ниже, чтобы очистить доступные данные из страницы и показать предложение установки."
+            ]
+          };
+        }
+        if (/EdgA|EdgiOS|Edg\//i.test(ua)) {
+          return {
+            name: "Microsoft Edge",
+            steps: [
+              "Откройте меню ⋯ → «Настройки» → «Конфиденциальность, поиск и службы» → «Файлы cookie и разрешения сайтов».",
+              "Удалите данные этого сайта или нажмите кнопку ниже для сброса доступных данных и обновления."
+            ]
+          };
+        }
+        if (/OPR|OPT|OPiOS/i.test(ua)) {
+          return {
+            name: "Opera",
+            steps: [
+              "Откройте меню профиля/настроек → «Настройки сайта» → «Хранилище» и очистите данные сайта.",
+              "Либо нажмите кнопку ниже, чтобы сбросить доступные данные и обновить страницу."
+            ]
+          };
+        }
+        if (/SamsungBrowser/i.test(ua)) {
+          return {
+            name: "Samsung Internet",
+            steps: [
+              "Нажмите меню ☰ → «Журнал» / «Настройки» → «Личные данные» → «Удалить данные просмотра».",
+              "Выберите «Файлы cookie и данные сайтов» и кэш, либо нажмите кнопку ниже."
+            ]
+          };
+        }
+        if (/Firefox|FxiOS/i.test(ua)) {
+          return {
+            name: "Firefox",
+            steps: [
+              "Нажмите на значок щита/замка в адресной строке → «Очистить файлы cookie и данные сайта».",
+              "Либо нажмите кнопку ниже для сброса доступных данных и обновления."
+            ]
+          };
+        }
+        if ((/iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && !/CriOS|FxiOS|EdgiOS/i.test(ua)) {
+          return {
+            name: "Safari (iPhone / iPad)",
+            steps: [
+              "Откройте «Настройки» iPhone/iPad → «Приложения» → «Safari» → «Дополнения» → «Данные сайтов» и удалите данные этого сайта.",
+              "Либо нажмите кнопку ниже, чтобы очистить доступные данные в текущей вкладке."
+            ]
+          };
+        }
+        return {
+          name: "Chrome / браузер на базе Chromium",
+          steps: [
+            "Нажмите значок настроек/замка слева от адресной строки → «Cookies и данные сайтов» → «Удалить».",
+            "Либо нажмите кнопку ниже, чтобы очистить доступные данные сайта и обновить страницу."
+          ]
+        };
+      };
+
       const btnClearCache = document.getElementById("btnClearCache");
-      if (btnClearCache) {
-        btnClearCache.addEventListener("click", async () => {
-          btnClearCache.disabled = true;
-          showToast("Очистка кэша и данных сайта...");
-          try {
-            localStorage.removeItem(STORAGE_FLEET);
-            localStorage.removeItem(STORAGE_MASTER);
-            localStorage.removeItem(STORAGE_CUSTOMER);
-            localStorage.removeItem(STORAGE_CONTRACTOR);
-          } catch (_) {}
-          if (typeof window.__integraClearSiteCache === "function") {
-            await window.__integraClearSiteCache();
-          }
-          const url = new URL(window.location.href);
-          url.searchParams.set("reset_install", "1");
-          url.searchParams.set("_cache_bust", String(Date.now()));
-          window.location.replace(url.toString());
+      const clearModal = document.getElementById("clearGuideModal");
+      const clearBrowserEl = document.getElementById("clearGuideBrowser");
+      const clearStepsEl = document.getElementById("clearGuideSteps");
+      const clearConfirmBtn = document.getElementById("clearGuideConfirmBtn");
+      const clearCloseBtn = document.getElementById("clearGuideCloseBtn");
+
+      const runClearAndReload = async () => {
+        if (clearConfirmBtn) clearConfirmBtn.disabled = true;
+        if (btnClearCache) btnClearCache.disabled = true;
+        showToast("Очистка данных, куки и кэша сайта...");
+        try {
+          localStorage.removeItem(STORAGE_FLEET);
+          localStorage.removeItem(STORAGE_MASTER);
+          localStorage.removeItem(STORAGE_CUSTOMER);
+          localStorage.removeItem(STORAGE_CONTRACTOR);
+        } catch (_) {}
+        if (typeof window.__integraClearSiteCache === "function") {
+          await window.__integraClearSiteCache();
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.set("reset_install", "1");
+        url.searchParams.set("_cache_bust", String(Date.now()));
+        window.location.replace(url.toString());
+      };
+
+      if (btnClearCache && clearModal && clearBrowserEl && clearStepsEl) {
+        btnClearCache.addEventListener("click", () => {
+          const guide = detectBrowserGuide();
+          clearBrowserEl.textContent = "Определён браузер: " + guide.name;
+          clearStepsEl.innerHTML = guide.steps.map((s) => "<li>" + s + "</li>").join("");
+          clearModal.classList.add("show");
         });
+        clearCloseBtn?.addEventListener("click", () => {
+          clearModal.classList.remove("show");
+        });
+        clearModal.addEventListener("click", (e) => {
+          if (e.target === clearModal) clearModal.classList.remove("show");
+        });
+        clearConfirmBtn?.addEventListener("click", runClearAndReload);
       }
     }
 
@@ -1536,7 +1714,12 @@
 
     window.__integraClearSiteCache = clearSiteDataAndCache;
 
-    if (isStandalone) { markInstalled(); return; }
+    if (isStandalone) {
+      document.documentElement.classList.add("is-standalone-app");
+      document.body?.classList.add("is-standalone-app");
+      markInstalled();
+      return;
+    }
 
     iosCloseBtn?.addEventListener('click', markInstalled);
     iosModal?.addEventListener('click', (e) => { if (e.target === iosModal) markInstalled(); });
