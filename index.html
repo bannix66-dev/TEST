@@ -102,6 +102,7 @@
     }
 
     input[type="text"],
+    textarea,
     select {
       width: 100%;
       height: 33px;
@@ -118,18 +119,38 @@
       transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
 
-    input::placeholder {
+    textarea.auto-grow {
+      width: 100% !important;
+      max-width: 100% !important;
+      box-sizing: border-box !important;
+      height: 33px;
+      min-height: 33px;
+      padding: 6px 11px;
+      line-height: 1.35;
+      resize: none;
+      overflow-x: hidden;
+      overflow-y: hidden;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      white-space: pre-wrap;
+      display: block;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
       color: var(--text-muted);
       font-weight: 400;
     }
 
     input:hover,
+    textarea:hover,
     select:hover {
       background: var(--lime-tint);
       border-color: var(--lime-border);
     }
 
     input:focus,
+    textarea:focus,
     select:focus {
       background: var(--surface);
       border-color: var(--navy);
@@ -494,6 +515,13 @@
 
 
 
+      <div class="install-banner" id="installBanner" role="region" aria-label="Установка приложения">
+        <span id="installBannerText">Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.</span>
+        <div class="install-banner-actions">
+          <button type="button" class="install-btn" id="installBannerBtn">Установить</button>
+          <button type="button" class="install-dismiss" id="installDismissBtn" aria-label="Закрыть">✕</button>
+        </div>
+      </div>
       <div class="form-body">
         <div class="field-group">
           <label for="fleet">Флот (запоминается):</label>
@@ -635,7 +663,7 @@
 
         <div class="field-group">
           <label for="devComment">Комментарий отклонения:</label>
-          <input id="devComment" type="text" placeholder="Введите комментарий отклонения" />
+          <textarea id="devComment" class="auto-grow" rows="1" placeholder="Введите комментарий отклонения"></textarea>
         </div>
 
         <div class="field-group">
@@ -646,7 +674,7 @@
 
         <div class="field-group">
           <label for="npvComment">Комментарий НПВ:</label>
-          <input id="npvComment" type="text" placeholder="Введите комментарий НПВ" />
+          <textarea id="npvComment" class="auto-grow" rows="1" placeholder="Введите комментарий НПВ"></textarea>
         </div>
 
         <div class="actions">
@@ -966,18 +994,29 @@
       return /^0+(?:,0*)?$/.test(cleaned);
     }
 
+    function autoResizeTextarea(el) {
+      if (!el || !el.classList || !el.classList.contains("auto-grow")) return;
+      el.style.width = "100%";
+      el.style.height = "33px";
+      const minH = 33;
+      const targetH = Math.max(minH, el.scrollHeight);
+      el.style.height = targetH + "px";
+    }
+
     function syncConditionalInputs() {
       const npvIsZero = isZeroNpvValue(els.npv.value);
       els.npvComment.disabled = npvIsZero;
       if (npvIsZero) {
         els.npvComment.value = "";
       }
+      autoResizeTextarea(els.npvComment);
 
       const hasDeviations = getRadioValue("deviations", "нет") === "да";
       els.devComment.disabled = !hasDeviations;
       if (!hasDeviations) {
         els.devComment.value = "";
       }
+      autoResizeTextarea(els.devComment);
     }
 
     function buildReportText() {
@@ -1138,10 +1177,16 @@
         });
       });
 
-      document.querySelectorAll("input, select").forEach((el) => {
+      document.querySelectorAll("input, textarea, select").forEach((el) => {
         if (![els.fleet, els.master, els.npv, els.operation].includes(el) && !el.classList.contains("decimal-field") && !el.classList.contains("datetime-field")) {
-          el.addEventListener("input", refreshPreview);
-          el.addEventListener("change", refreshPreview);
+          el.addEventListener("input", () => {
+            autoResizeTextarea(el);
+            refreshPreview();
+          });
+          el.addEventListener("change", () => {
+            autoResizeTextarea(el);
+            refreshPreview();
+          });
         }
       });
 
@@ -1214,6 +1259,10 @@
     syncConditionalInputs();
     refreshPreview();
     bindEvents();
+    requestAnimationFrame(() => {
+      autoResizeTextarea(els.devComment);
+      autoResizeTextarea(els.npvComment);
+    });
   </script>
 <script>
   if ('serviceWorker' in navigator) {
@@ -1230,6 +1279,7 @@
   (function () {
     const STORAGE_INSTALLED = 'integra_pwa_installed_v1';
     const STORAGE_IOS_SEEN = 'integra_ios_guide_shown_v1';
+    const STORAGE_DISMISSED = 'integra_pwa_dismissed_v1';
     const DB_NAME = 'integra_pwa_meta_db';
     const STORE_NAME = 'flags';
     const COOKIE_KEY = 'integra_pwa_installed';
@@ -1320,47 +1370,98 @@
       return false;
     }
 
+    function isDismissed() {
+      try {
+        return localStorage.getItem(STORAGE_DISMISSED) === '1';
+      } catch (_) {
+        return false;
+      }
+    }
+
+    const banner = document.getElementById('installBanner');
+    const bannerBtn = document.getElementById('installBannerBtn');
+    const dismissBtn = document.getElementById('installDismissBtn');
     const iosModal = document.getElementById('iosInstallModal');
     const iosCloseBtn = document.getElementById('iosModalCloseBtn');
 
-    function hideModal() {
+    function hideBanner() {
+      if (banner) banner.classList.remove('show');
+    }
+
+    function hideIosModal() {
       if (iosModal) iosModal.classList.remove('show');
     }
 
-    function markInstalledAndHide() {
+    function markInstalledAndHideAll() {
       setStorageFlags();
-      hideModal();
+      hideBanner();
+      hideIosModal();
     }
 
     if (isStandalone) {
-      setStorageFlags();
-      hideModal();
+      markInstalledAndHideAll();
       return;
     }
-
-    if (iosCloseBtn) {
-      iosCloseBtn.addEventListener('click', markInstalledAndHide);
-    }
-    if (iosModal) {
-      iosModal.addEventListener('click', (e) => {
-        if (e.target === iosModal) markInstalledAndHide();
-      });
-    }
-
-    window.addEventListener('appinstalled', markInstalledAndHide);
 
     const ua = navigator.userAgent || '';
     const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      if (hasSyncInstalledFlag()) {
-        hideModal();
-        return;
-      }
+    let deferredPrompt = null;
 
-      if (await hasIdbFlag()) {
+    if (iosCloseBtn) {
+      iosCloseBtn.addEventListener('click', () => {
         setStorageFlags();
-        hideModal();
+        hideIosModal();
+      });
+    }
+    if (iosModal) {
+      iosModal.addEventListener('click', (e) => {
+        if (e.target === iosModal) {
+          setStorageFlags();
+          hideIosModal();
+        }
+      });
+    }
+
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        try { localStorage.setItem(STORAGE_DISMISSED, '1'); } catch (_) {}
+        hideBanner();
+      });
+    }
+
+    if (!isIOS) {
+      window.addEventListener('beforeinstallprompt', async (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (hasSyncInstalledFlag() || (await hasIdbFlag()) || isDismissed()) {
+          hideBanner();
+          return;
+        }
+        if (banner) banner.classList.add('show');
+      });
+
+      if (bannerBtn) {
+        bannerBtn.addEventListener('click', async () => {
+          if (!deferredPrompt) return;
+          deferredPrompt.prompt();
+          const choice = await deferredPrompt.userChoice;
+          deferredPrompt = null;
+          if (choice && choice.outcome === 'accepted') {
+            markInstalledAndHideAll();
+          }
+        });
+      }
+    }
+
+    window.addEventListener('appinstalled', markInstalledAndHideAll);
+
+    window.addEventListener('DOMContentLoaded', async () => {
+      const installed = hasSyncInstalledFlag() || (await hasIdbFlag());
+      if (installed) {
+        setStorageFlags();
+        hideBanner();
+        hideIosModal();
         return;
       }
 
@@ -1368,16 +1469,17 @@
         try {
           const related = await navigator.getInstalledRelatedApps();
           if (Array.isArray(related) && related.length > 0) {
-            markInstalledAndHide();
+            markInstalledAndHideAll();
             return;
           }
         } catch (_) {}
       }
 
       if (isIOS) {
+        hideBanner();
         setTimeout(async () => {
           if (hasSyncInstalledFlag() || (await hasIdbFlag())) {
-            hideModal();
+            hideIosModal();
             return;
           }
           if (iosModal) {
@@ -1385,6 +1487,8 @@
             iosModal.classList.add('show');
           }
         }, 700);
+      } else {
+        hideIosModal();
       }
     });
   })();
