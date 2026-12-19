@@ -4,7 +4,7 @@
                 inputmode="decimal"
                 placeholder="м³"
                 class="decimal-field ckod-return-inline"
-              /></div></div></div><div class="field-group"><label>Выход:</label><div class="row-3"><div><label for="ocrType" class="sub-label">Тип</label><select id="ocrType" aria-label="Тип выхода"><option value="ОЦР">ОЦР</option><option value="Солевой">Солевой</option><option value="Хим.буфер">Хим.буфер</option></select></div><div><label for="ocrVol" class="sub-label">Объем</label><input id="ocrVol" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div><div><label for="ocrDens" class="sub-label">Плотность</label><input id="ocrDens" type="text" inputmode="decimal" placeholder="г/см³" class="decimal-field" /></div></div></div><div class="field-group"><label for="timeStart">Время начала (дд.мм.гггг чч:мм):</label><input id="timeStart" type="text" inputmode="numeric" placeholder="" class="datetime-field" /><div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div></div><div class="field-group"><label for="timeEnd">Время окончания (дд.мм.гггг чч:мм):</label><input id="timeEnd" type="text" inputmode="numeric" placeholder="" class="datetime-field" /><div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div></div><div class="field-group"><label>Отклонения:</label><div class="radio-row"><label class="radio-item"><input type="radio" name="deviations" value="нет" checked /> нет</label><label class="radio-item"><input type="radio" name="deviations" value="да" /> да</label></div></div><div class="field-group"><label for="devComment">Комментарий отклонения:</label><textarea id="devComment" class="auto-grow" rows="1" placeholder=""></textarea></div><div class="field-group"><label for="npv">НПВ (часы,минуты):</label><input id="npv" type="text" inputmode="decimal" value="0" placeholder="" class="npv-field" /><div class="hint-inline">Формат часы,минуты (при значении 0 комментарий НПВ неактивен)</div></div><div class="field-group"><label for="npvComment">Комментарий НПВ:</label><textarea id="npvComment" class="auto-grow" rows="1" placeholder=""></textarea></div><div class="actions"><button type="button" class="action-btn btn-primary" id="btnShareMax">ПОДЕЛИТЬСЯ ОТЧЕТОМ</button><button type="button" class="action-btn btn-secondary" id="btnClear">Очистить поля (кроме Флота и ФИО)</button></div><div class="preview-box"><div class="preview-title">Предпросмотр текста отчета</div><pre id="previewText"></pre></div></div></div></div><div class="toast" id="toast"></div><div class="ios-modal-backdrop" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosModalTitle"><div class="ios-modal"><h2 class="ios-modal-title" id="iosModalTitle">Как установить на рабочий стол iPhone / iPad</h2><ol class="ios-modal-steps"><li>Нажмите кнопку <strong>«Поделиться»</strong> (квадрат со стрелкой вверх) в панели Safari.</li><li>Прокрутите список вниз и выберите <strong>«На экран «Домой»»</strong>.</li><li>Нажмите <strong>«Добавить»</strong> в правом верхнем углу.</li></ol><button type="button" class="action-btn btn-primary" id="iosModalCloseBtn">Понятно</button></div></div><script>
+              /></div></div></div><div class="field-group"><label>Выход:</label><div class="row-3"><div><label for="ocrType" class="sub-label">Тип</label><select id="ocrType" aria-label="Тип выхода"><option value="ОЦР">ОЦР</option><option value="Солевой">Солевой</option><option value="Хим.буфер">Хим.буфер</option></select></div><div><label for="ocrVol" class="sub-label">Объем</label><input id="ocrVol" type="text" inputmode="decimal" placeholder="" class="decimal-field" /></div><div><label for="ocrDens" class="sub-label">Плотность</label><input id="ocrDens" type="text" inputmode="decimal" placeholder="г/см³" class="decimal-field" /></div></div></div><div class="field-group"><label for="timeStart">Время начала (дд.мм.гггг чч:мм):</label><input id="timeStart" type="text" inputmode="numeric" placeholder="" class="datetime-field" /><div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div></div><div class="field-group"><label for="timeEnd">Время окончания (дд.мм.гггг чч:мм):</label><input id="timeEnd" type="text" inputmode="numeric" placeholder="" class="datetime-field" /><div class="hint-inline">Точки, пробел и двоеточие подставляются автоматически при наборе цифр</div></div><div class="field-group"><label>Отклонения:</label><div class="radio-row"><label class="radio-item"><input type="radio" name="deviations" value="нет" checked /> нет</label><label class="radio-item"><input type="radio" name="deviations" value="да" /> да</label></div></div><div class="field-group"><label for="devComment">Комментарий отклонения:</label><textarea id="devComment" class="auto-grow" rows="1" placeholder=""></textarea></div><div class="field-group"><label for="npv">НПВ (часы,минуты):</label><input id="npv" type="text" inputmode="decimal" value="0" placeholder="" class="npv-field" /><div class="hint-inline">Формат часы,минуты (при значении 0 комментарий НПВ неактивен)</div></div><div class="field-group"><label for="npvComment">Комментарий НПВ:</label><textarea id="npvComment" class="auto-grow" rows="1" placeholder=""></textarea></div><div class="actions"><button type="button" class="action-btn btn-primary" id="btnShareMax">ПОДЕЛИТЬСЯ ОТЧЕТОМ</button><button type="button" class="action-btn btn-secondary" id="btnClear">Очистить поля (кроме Флота и ФИО)</button></div><div class="preview-box"><div class="preview-title">Предпросмотр текста отчета</div><pre id="previewText"></pre></div></div></div></div><div class="toast" id="toast"></div><script>
 const FLEETS = [
 "4", "7", "8", "10", "11", "12", "15", "18",
 "24", "25", "26", "27", "28", "29", "30", "31", "33"
@@ -578,8 +578,6 @@ window.location.reload();
   const bannerText = document.getElementById('installBannerText');
   const bannerBtn = document.getElementById('installBannerBtn');
   const dismissBtn = document.getElementById('installDismissBtn');
-  const iosModal = document.getElementById('iosInstallModal');
-  const iosCloseBtn = document.getElementById('iosModalCloseBtn');
 
   let deferredPrompt = null;
   let promptInFlight = false;
@@ -591,7 +589,6 @@ window.location.reload();
       banner.classList.remove('show');
       banner.style.display = 'none';
     }
-    iosModal?.classList.remove('show');
   };
 
   if (getStandaloneState()) {
@@ -623,7 +620,7 @@ window.location.reload();
   const getGuideText = () => {
     switch (browser.id) {
       case 'ios':
-        return 'В Safari нажмите «Поделиться» → «На экран «Домой»» → «Добавить».';
+        return 'Вставьте ссылку в браузер Safari, нажмите «Поделиться» → «На экран «Домой»» → «Добавить».';
       case 'opera':
         return 'В Opera нажмите ⋮ → «Добавить в» → «Главный экран».';
       case 'yandex':
@@ -635,9 +632,9 @@ window.location.reload();
       case 'firefox':
         return 'В Firefox нажмите меню ⋮ → «Установить» или «Добавить на главный экран».';
       case 'chrome-ios':
-        return 'На iPhone/iPad установка ярлыка доступна через Safari: «Поделиться» → «На экран «Домой»».';
+        return 'Скопируйте и вставьте ссылку в браузер Safari: «Поделиться» → «На экран «Домой»» → «Добавить».';
       case 'safari':
-        return 'В Safari выберите «Файл» → «Добавить в Dock» (или «На экран «Домой»» на iOS).';
+        return 'Вставьте ссылку в браузер Safari и выберите «Файл» → «Добавить в Dock».';
       default:
         return 'Откройте меню браузера и выберите «Добавить на главный экран».';
     }
@@ -658,28 +655,29 @@ window.location.reload();
   };
 
   const syncButtonForState = () => {
-    if (!bannerBtn) return;
+    if (getStandaloneState()) {
+      applyStandaloneState();
+      return;
+    }
+    if (isSafariBrowser) {
+      if (bannerBtn) bannerBtn.style.display = 'none';
+      if (dismissBtn) dismissBtn.style.display = 'none';
+      setBannerMessage(getGuideText());
+      return;
+    }
+    if (bannerBtn) bannerBtn.style.display = '';
+    if (dismissBtn) dismissBtn.style.display = '';
     if (deferredPrompt) {
-      bannerBtn.textContent = 'Установить';
+      if (bannerBtn) bannerBtn.textContent = 'Установить';
       setBannerMessage('Установите «ИНТЕГРА» на рабочий стол для быстрого доступа.');
       return;
     }
-    if (browser.id === 'ios') {
-      bannerBtn.textContent = 'Инструкция';
-      setBannerMessage('Safari: «Поделиться» → «На экран «Домой»» → «Добавить».');
-      return;
-    }
-    if (browser.id === 'safari') {
-      bannerBtn.textContent = 'Инструкция';
-      setBannerMessage('Safari: «Файл» → «Добавить в Dock».');
-      return;
-    }
     if (browser.hasNativePrompt) {
-      bannerBtn.textContent = 'Установить';
+      if (bannerBtn) bannerBtn.textContent = 'Установить';
       setBannerMessage('Установите «ИНТЕГРА» на рабочий стол (если окно не откроется — подскажем шаги).');
       return;
     }
-    bannerBtn.textContent = 'Инструкция';
+    if (bannerBtn) bannerBtn.textContent = 'Инструкция';
     setBannerMessage(`В ${browser.name} автоустановка недоступна — откройте шаги добавления ярлыка.`);
   };
 
@@ -707,6 +705,11 @@ window.location.reload();
       applyStandaloneState();
       return;
     }
+    if (isSafariBrowser) {
+      setBannerMessage(getGuideText());
+      showBannerAlways();
+      return;
+    }
     if (promptInFlight) return;
     promptInFlight = true;
 
@@ -724,11 +727,6 @@ window.location.reload();
         return;
       }
 
-      if (browser.id === 'ios') {
-        iosModal?.classList.add('show');
-        return;
-      }
-
       await refreshSw();
       const guide = getGuideText();
       setBannerMessage(guide);
@@ -743,24 +741,12 @@ window.location.reload();
     showBannerAlways();
   });
 
-  iosCloseBtn?.addEventListener('click', () => {
-    iosModal?.classList.remove('show');
-    showBannerAlways();
-  });
-
-  iosModal?.addEventListener('click', (e) => {
-    if (e.target === iosModal) {
-      iosModal.classList.remove('show');
-      showBannerAlways();
-    }
-  });
-
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null;
     if (getStandaloneState()) {
       applyStandaloneState();
     } else {
-      setBannerMessage('Ярлык установлен. При повторном удалении нажмите кнопку снова.');
+      syncButtonForState();
       showBannerAlways();
     }
   });
