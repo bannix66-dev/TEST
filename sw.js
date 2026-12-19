@@ -15,45 +15,58 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
+    caches.keys()
+      .then((keys) => Promise.all(
         keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
-  const isHtml = event.request.mode === 'navigate' || event.request.url.endsWith('index.html');
+  const isHtml =
+    event.request.mode === 'navigate' ||
+    event.request.url.endsWith('index.html');
 
+  // Для иконок, манифеста и прочих статических файлов — только кэш (не стучимся в сеть)
+  if (!isHtml) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => cached || fetch(event.request))
+    );
+    return;
+  }
+
+  // Для index.html — сначала мгновенно отдаём из кэша, в фоне проверяем GitHub
   event.respondWith(
     caches.open(CACHE_NAME).then(async (cache) => {
-      // 1. Сначала мгновенно берем файл из кэша телефона (если он там есть)
       const cached = await cache.match(event.request);
 
-      // 2. Параллельно в фоне идем на GitHub проверять свежую версию
       const networkFetch = fetch(event.request, { cache: 'no-store' })
         .then(async (response) => {
           if (response && response.status === 200) {
-            // Если обновился HTML и он отличается от старого — сообщаем странице
-            if (isHtml && cached) {
+            if (cached) {
               const oldText = await cached.clone().text();
               const newText = await response.clone().text();
               if (oldText !== newText) {
+                await cache.put(event.request, response.clone());
                 const clientsList = await self.clients.matchAll({ type: 'window' });
                 clientsList.forEach((client) => client.postMessage({ type: 'RELOAD' }));
+                return response;
               }
+            } else {
+              await cache.put(event.request, response.clone());
             }
-            // Сохраняем новую версию в кэш для следующего запуска
-            await cache.put(event.request, response.clone());
           }
           return response;
         })
-        .catch(() => null); // Если интернета нет — просто молчим
+        .catch(() => null); // Нет интернета — просто молчим
 
-      // Отдаем кэш сразу (за 0.05 сек), а сеть ждем только при самом первом запуске
+      // Гарантируем, что телефон дождётся записи нового index.html в кэш
+      event.waitUntil(networkFetch);
+
+      // Отдаём кэш мгновенно (офлайн работает всегда), сеть ждём только при самом первом запуске
       return cached || networkFetch;
     })
   );
