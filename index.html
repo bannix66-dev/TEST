@@ -55,11 +55,19 @@
     .header-bar {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
+      gap: 10px;
       width: 100%;
-      padding: 14px 20px;
+      padding: 14px 16px;
       background: var(--navy);
       border-bottom: 4px solid var(--lime);
+    }
+
+    .header-spacer {
+      width: 96px;
+      flex-shrink: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
 
     .header-title {
@@ -70,6 +78,28 @@
       text-transform: uppercase;
       color: var(--surface);
       text-align: center;
+      flex: 1 1 auto;
+    }
+
+    .header-clear-btn {
+      flex-shrink: 0;
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--lime);
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--surface);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .header-clear-btn:hover {
+      background: var(--lime);
+      color: var(--navy-dark);
     }
 
     .form-body {
@@ -511,7 +541,9 @@
   <div class="container">
     <div class="card">
       <div class="header-bar">
+        <span class="header-spacer" aria-hidden="true">Очистить КЭШ</span>
         <h1 class="header-title">ОТЧЕТ О РАБОТЕ</h1>
+        <button type="button" class="header-clear-btn" id="btnClearCache" title="Очистить кэш и данные сайта">Очистить КЭШ</button>
       </div>
 
       <div class="install-banner" id="installBanner" role="region" aria-label="Установка приложения">
@@ -1312,6 +1344,27 @@
         refreshPreview();
         showToast("Поля очищены (Флот и ФИО сохранены)");
       });
+
+      const btnClearCache = document.getElementById("btnClearCache");
+      if (btnClearCache) {
+        btnClearCache.addEventListener("click", async () => {
+          btnClearCache.disabled = true;
+          showToast("Очистка кэша и данных сайта...");
+          try {
+            localStorage.removeItem(STORAGE_FLEET);
+            localStorage.removeItem(STORAGE_MASTER);
+            localStorage.removeItem(STORAGE_CUSTOMER);
+            localStorage.removeItem(STORAGE_CONTRACTOR);
+          } catch (_) {}
+          if (typeof window.__integraClearSiteCache === "function") {
+            await window.__integraClearSiteCache();
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.set("reset_install", "1");
+          url.searchParams.set("_cache_bust", String(Date.now()));
+          window.location.replace(url.toString());
+        });
+      }
     }
 
     populateFleets();
@@ -1411,6 +1464,78 @@
       hideAll();
     };
 
+    const clearAllCookies = () => {
+      try {
+        const raw = document.cookie ? document.cookie.split(";") : [];
+        const paths = ["/"];
+        const parts = window.location.pathname.split("/").filter(Boolean);
+        let acc = "";
+        for (const p of parts) {
+          acc += "/" + p;
+          paths.push(acc);
+        }
+        const host = window.location.hostname;
+        const domains = ["", host, host.startsWith("www.") ? host.slice(4) : ""].filter((v, i, a) => a.indexOf(v) === i);
+        for (const entry of raw) {
+          const name = entry.split("=")[0].trim();
+          if (!name) continue;
+          for (const path of paths) {
+            document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=${path}; SameSite=Lax`;
+            for (const domain of domains) {
+              if (!domain) continue;
+              document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; max-age=0; path=${path}; domain=${domain}; SameSite=Lax`;
+            }
+          }
+        }
+      } catch (_) {}
+    };
+
+    const clearSiteDataAndCache = async () => {
+      try {
+        localStorage.clear();
+        sessionStorage.clear();
+      } catch (_) {}
+
+      clearAllCookies();
+
+      if ('indexedDB' in window) {
+        try {
+          if (indexedDB.databases) {
+            const dbs = await indexedDB.databases();
+            await Promise.all((dbs || []).map((d) => d && d.name ? new Promise((res) => {
+              const req = indexedDB.deleteDatabase(d.name);
+              req.onsuccess = () => res();
+              req.onerror = () => res();
+              req.onblocked = () => res();
+            }) : Promise.resolve()));
+          } else {
+            await new Promise((res) => {
+              const req = indexedDB.deleteDatabase(DB_NAME);
+              req.onsuccess = () => res();
+              req.onerror = () => res();
+              req.onblocked = () => res();
+            });
+          }
+        } catch (_) {}
+      }
+
+      if ('caches' in window) {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        } catch (_) {}
+      }
+
+      if ('serviceWorker' in navigator) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        } catch (_) {}
+      }
+    };
+
+    window.__integraClearSiteCache = clearSiteDataAndCache;
+
     if (isStandalone) { markInstalled(); return; }
 
     iosCloseBtn?.addEventListener('click', markInstalled);
@@ -1439,7 +1564,33 @@
 
     window.addEventListener('appinstalled', markInstalled);
 
+    const params = new URLSearchParams(window.location.search);
+    const forceInstallPrompt = params.get('reset_install') === '1';
+    if (forceInstallPrompt && banner && bannerBtn && !bannerBtn.dataset.fallbackBound) {
+      bannerBtn.dataset.fallbackBound = '1';
+      bannerBtn.addEventListener('click', async () => {
+        if (deferredPrompt) return;
+        if (isIOS) {
+          iosModal?.classList.add('show');
+        } else {
+          showToast('Откройте меню браузера (⋮) и выберите «Добавить на главный экран»');
+        }
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', async () => {
+      if (forceInstallPrompt) {
+        try {
+          const cleanUrl = new URL(window.location.href);
+          cleanUrl.searchParams.delete('reset_install');
+          cleanUrl.searchParams.delete('_cache_bust');
+          window.history.replaceState({}, '', cleanUrl.toString());
+        } catch (_) {}
+        if (banner) {
+          banner.classList.add('show');
+        }
+        return;
+      }
       if (hasSyncFlag() || await readIdbFlag()) { hideAll(); return; }
       if (navigator.getInstalledRelatedApps) {
         try {
