@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Отчет по работе — ИНТЕГРА (v34)</title>
+  <title>Отчет по работе — ИНТЕГРА (v40)</title>
   <link rel="icon" type="image/png" href="icon.png" />
   <style>
     :root {
@@ -154,6 +154,12 @@
     .row-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
       gap: 10px;
     }
 
@@ -334,7 +340,8 @@
     }
 
     @media (max-width: 540px) {
-      .row-2 {
+      .row-2,
+      .row-3 {
         grid-template-columns: 1fr;
         gap: 0;
       }
@@ -458,8 +465,8 @@
       </div>
       <div class="form-body">
         <div class="field-group">
-          <label for="fleet">Флот (только цифры, запоминается):</label>
-          <input id="fleet" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Введите номер флота (только цифры)" autocomplete="off" />
+          <label for="fleet">Флот (запоминается):</label>
+          <select id="fleet" aria-label="Флот"></select>
         </div>
 
         <div class="field-group">
@@ -470,6 +477,7 @@
         <div class="field-group">
           <label for="master">Ф.И.О. мастера (запоминается):</label>
           <input id="master" type="text" autocapitalize="words" placeholder="Фамилия И.О." autocomplete="off" />
+          <div class="hint-inline">Строгий формат: Фамилия И.О. (Фамилия с большой буквы, пробел, И.О. заглавными через точку без пробела между инициалами)</div>
         </div>
 
         <div class="field-group">
@@ -494,9 +502,9 @@
         </div>
 
         <div class="field-group">
-          <label for="operation">Что цементируем? (диаметр, РИР, УЦМ или встречное):</label>
-          <input id="operation" type="text" placeholder="" />
-          <div class="hint-inline">Если введены только символы без букв, в отчет добавится «мм» через пробел; при наличии букв «мм» не добавляется.</div>
+          <label for="operation">Что цементируем?</label>
+          <select id="operation" aria-label="Что цементируем?"></select>
+          <div class="hint-inline">Список отсортирован по возрастанию.</div>
         </div>
 
         <div class="field-group">
@@ -554,8 +562,16 @@
         </div>
 
         <div class="field-group">
-          <label>Выход ОЦР:</label>
-          <div class="row-2">
+          <label>Выход:</label>
+          <div class="row-3">
+            <div>
+              <label for="ocrType" class="sub-label">Тип</label>
+              <select id="ocrType" aria-label="Тип выхода">
+                <option value="ОЦР">ОЦР</option>
+                <option value="Солевой">Солевой</option>
+                <option value="Хим.буфер">Хим.буфер</option>
+              </select>
+            </div>
             <div>
               <label for="ocrVol" class="sub-label">Объем</label>
               <input id="ocrVol" type="text" inputmode="decimal" placeholder="" class="decimal-field" />
@@ -631,6 +647,17 @@
 
 
   <script>
+    const FLEETS = [
+      "4", "7", "8", "10", "11", "12", "15", "18",
+      "24", "25", "26", "27", "28", "29", "30", "31", "33"
+    ];
+
+    const OPERATIONS = [
+      "102", "114", "146", "146x140", "168", "168x114",
+      "178", "178x140", "245", "245x178", "324",
+      "LOT", "Активация", "Встречное", "РИР", "УЦМ"
+    ];
+
     const CUSTOMERS = [
       "ООО «Тюменнефтегаз»",
       "ПАО «Славнефть-Мегионнефтегаз»",
@@ -690,6 +717,7 @@
       vPlan: document.getElementById("vPlan"),
       vFact: document.getElementById("vFact"),
       ckodReturnVol: document.getElementById("ckodReturnVol"),
+      ocrType: document.getElementById("ocrType"),
       ocrVol: document.getElementById("ocrVol"),
       ocrDens: document.getElementById("ocrDens"),
       timeStart: document.getElementById("timeStart"),
@@ -708,6 +736,30 @@
       showToast._timer = setTimeout(() => {
         els.toast.classList.remove("show");
       }, 2400);
+    }
+
+    function populateFleets() {
+      els.fleet.innerHTML = "";
+      FLEETS.forEach((num) => {
+        const opt = document.createElement("option");
+        opt.value = num;
+        opt.textContent = num;
+        els.fleet.appendChild(opt);
+      });
+    }
+
+    function populateOperations() {
+      els.operation.innerHTML = "";
+      const OPERATION_LABELS = {
+        "LOT": "LOT (тест на утечку)"
+      };
+      OPERATIONS.forEach((item) => {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.textContent = OPERATION_LABELS[item] || item;
+        els.operation.appendChild(opt);
+      });
+      els.operation.selectedIndex = 0;
     }
 
     function populateCustomers() {
@@ -740,19 +792,66 @@
       return val.trim().replace(/\./g, ",");
     }
 
+    // Строгий формат: Фамилия И.О. (Фамилия с большой, пробел, И с большой, точка, О с большой без пробелов между И.О)
     function formatMasterFio(val) {
       if (!val) return "";
-      return val.replace(/(^|[\s.\-])([а-яёa-z])/gi, (match, sep, char) => sep + char.toUpperCase());
+      // Оставляем только буквы, пробелы, дефисы и точки
+      let s = val.replace(/[^а-яА-ЯёЁa-zA-Z\s.\-]/g, "");
+      // Убираем ведущие пробелы
+      s = s.replace(/^\s+/, "");
+      // Убираем пробел между инициалами (например "И. О" -> "И.О")
+      s = s.replace(/([а-яА-ЯёЁa-zA-Z])\.\s+([а-яА-ЯёЁa-zA-Z])/g, "$1.$2");
+
+      // Если есть пробел, разделяем на Фамилию и Инициалы
+      const spaceIdx = s.indexOf(" ");
+      if (spaceIdx === -1) {
+        // Вводится только фамилия: первая буква заглавная, остальные строчные (с учетом дефиса)
+        return s.split("-").map(part =>
+          part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""
+        ).join("-");
+      }
+
+      const rawSurname = s.slice(0, spaceIdx);
+      const surname = rawSurname.split("-").map(part =>
+        part ? part[0].toUpperCase() + part.slice(1).toLowerCase() : ""
+      ).join("-");
+
+      // Из оставшейся части извлекаем только буквы для инициалов
+      const restLetters = s.slice(spaceIdx + 1).replace(/[^а-яА-ЯёЁa-zA-Z]/g, "").toUpperCase();
+
+      if (restLetters.length === 0) {
+        return surname + " ";
+      }
+      if (restLetters.length === 1) {
+        // Если пользователь уже ввел точку или ввел одну букву
+        const hasDot = s.slice(spaceIdx + 1).includes(".");
+        return surname + " " + restLetters[0] + (hasDot ? "." : "");
+      }
+      // 2 и более букв — строго "И.О" (берем первые две буквы инициалов)
+      return surname + " " + restLetters[0] + "." + restLetters[1];
+    }
+
+    function formatMasterFioStrict(val) {
+      const formatted = formatMasterFio(val).trim();
+      if (!formatted) return "";
+      const match = formatted.match(/^([^\s]+)\s+([А-ЯЁA-Z])\.?([А-ЯЁA-Z])?$/);
+      if (!match) return formatted;
+      const surname = match[1];
+      const i1 = match[2];
+      const i2 = match[3];
+      if (i1 && i2) return `${surname} ${i1}.${i2}`;
+      if (i1) return `${surname} ${i1}.`;
+      return surname;
     }
 
     function formatOperationValue(raw) {
       const trimmed = (raw || "").trim();
       if (!trimmed) return "";
-      const hasLetters = /[a-zA-Zа-яА-ЯёЁ]/.test(trimmed);
-      if (hasLetters) {
-        return trimmed;
+      // Числа или размеры через латинскую x / кириллическую х (например, 245x178) — добавляем «мм»
+      if (/^\d+(?:[.,]\d+)?(?:\s*[xхXХ]\s*\d+(?:[.,]\d+)?)*$/.test(trimmed)) {
+        return `${normalizeDecimalComma(trimmed)} мм`;
       }
-      return `${normalizeDecimalComma(trimmed)} мм`;
+      return trimmed;
     }
 
     function formatAutoDateTime(val, isDeleting = false) {
@@ -861,7 +960,7 @@
       const lines = [
         `Флот: ${sanitizeDigitsOnly(els.fleet.value)}`,
         `Заказчик: ${els.customer.value.trim()}`,
-        `Ф.И.О. мастера: ${formatMasterFio(els.master.value).trim()}`,
+        `Ф.И.О. мастера: ${formatMasterFioStrict(els.master.value)}`,
         `Месторождение: ${els.field.value.trim()}`,
         `Подрядчик по бурению: ${els.contractor.value.trim()}`,
         `Куст: ${els.pad.value.trim()}`,
@@ -874,7 +973,7 @@
         `Vпр. факт: ${normalizeDecimalComma(els.vFact.value)} м³`,
         `Циркуляция: ${getRadioValue("circulation", "+")}`,
         `Цкод: ${ckodText}`,
-        `Выход: ОЦР ${normalizeDecimalComma(els.ocrVol.value)} м³, ${normalizeDecimalComma(els.ocrDens.value)} г/см³`,
+        `Выход: ${els.ocrType.value} ${normalizeDecimalComma(els.ocrVol.value)} м³, ${normalizeDecimalComma(els.ocrDens.value)} г/см³`,
         `Время начала: ${formatAutoDateTime(els.timeStart.value).trim()}`,
         `Время окончания: ${formatAutoDateTime(els.timeEnd.value).trim()}`,
         `Отклонения: ${getRadioValue("deviations", "нет")}`,
@@ -892,41 +991,44 @@
 
     function restoreSaved() {
       try {
-        els.fleet.value = sanitizeDigitsOnly(localStorage.getItem(STORAGE_FLEET) || "");
-        els.master.value = formatMasterFio(localStorage.getItem(STORAGE_MASTER) || "");
+        const savedFleet = sanitizeDigitsOnly(localStorage.getItem(STORAGE_FLEET) || "");
+        if (savedFleet && FLEETS.includes(savedFleet)) {
+          els.fleet.value = savedFleet;
+        } else {
+          els.fleet.selectedIndex = 0;
+        }
+        els.master.value = formatMasterFioStrict(localStorage.getItem(STORAGE_MASTER) || "");
       } catch (_) {}
     }
 
     function bindEvents() {
-      els.fleet.addEventListener("beforeinput", (e) => {
-        if (e.data && /\D/.test(e.data)) {
-          e.preventDefault();
-        }
-      });
-
-      els.fleet.addEventListener("input", () => {
-        const pos = els.fleet.selectionStart;
-        const digits = sanitizeDigitsOnly(els.fleet.value);
-        if (els.fleet.value !== digits) {
-          els.fleet.value = digits;
-          if (typeof pos === "number") {
-            els.fleet.setSelectionRange(Math.min(pos, digits.length), Math.min(pos, digits.length));
-          }
-        }
-        try { localStorage.setItem(STORAGE_FLEET, digits); } catch (_) {}
+      els.fleet.addEventListener("change", () => {
+        try { localStorage.setItem(STORAGE_FLEET, els.fleet.value); } catch (_) {}
         refreshPreview();
       });
 
-      els.master.addEventListener("input", () => {
-        const pos = els.master.selectionStart;
-        const formatted = formatMasterFio(els.master.value);
+      els.operation.addEventListener("change", refreshPreview);
+
+      els.master.addEventListener("input", (e) => {
+        const isDeleting = Boolean(e.inputType && e.inputType.startsWith("delete"));
+        const raw = els.master.value;
+        const formatted = isDeleting
+          ? raw.replace(/([а-яА-ЯёЁa-zA-Z])\.\s+([а-яА-ЯёЁa-zA-Z])/g, "$1.$2")
+          : formatMasterFio(raw);
         if (els.master.value !== formatted) {
           els.master.value = formatted;
-          if (typeof pos === "number") {
-            els.master.setSelectionRange(pos, pos);
-          }
+          els.master.setSelectionRange(formatted.length, formatted.length);
         }
-        try { localStorage.setItem(STORAGE_MASTER, formatted); } catch (_) {}
+        try { localStorage.setItem(STORAGE_MASTER, formatMasterFioStrict(formatted)); } catch (_) {}
+        refreshPreview();
+      });
+
+      els.master.addEventListener("blur", () => {
+        const strict = formatMasterFioStrict(els.master.value);
+        if (els.master.value !== strict) {
+          els.master.value = strict;
+        }
+        try { localStorage.setItem(STORAGE_MASTER, strict); } catch (_) {}
         refreshPreview();
       });
 
@@ -1007,7 +1109,7 @@
       });
 
       document.querySelectorAll("input, select").forEach((el) => {
-        if (![els.fleet, els.master, els.npv].includes(el) && !el.classList.contains("decimal-field") && !el.classList.contains("datetime-field")) {
+        if (![els.fleet, els.master, els.npv, els.operation].includes(el) && !el.classList.contains("decimal-field") && !el.classList.contains("datetime-field")) {
           el.addEventListener("input", refreshPreview);
           el.addEventListener("change", refreshPreview);
         }
@@ -1048,25 +1150,9 @@
         }
       });
 
-      document.getElementById("btnExportTxt").addEventListener("click", () => {
-        const text = buildReportText();
-        const well = (els.well.value.trim() || "отчет").replace(/[\\/:*?"<>|]+/g, "_");
-        const filename = `Отчет_${well}_${formatStamp()}.txt`;
-        const blob = new Blob(["\uFEFF" + text], { type: "text/plain;charset=utf-8" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        showToast(`Скачан файл ${filename}`);
-      });
-
       document.getElementById("btnClear").addEventListener("click", () => {
         [
-          els.field, els.pad, els.well, els.operation, els.depth,
+          els.field, els.pad, els.well, els.depth,
           els.pr, els.pstop, els.vPlan, els.vFact, els.ckodReturnVol,
           els.ocrVol, els.ocrDens, els.timeStart, els.timeEnd,
           els.devComment, els.npvComment
@@ -1077,6 +1163,8 @@
 
         els.customer.selectedIndex = 0;
         els.contractor.selectedIndex = 0;
+        els.operation.selectedIndex = 0;
+        els.ocrType.selectedIndex = 0;
         document.querySelector('input[name="circulation"][value="+"]').checked = true;
         document.querySelector('input[name="ckod"][value="+"]').checked = true;
         document.querySelector('input[name="deviations"][value="нет"]').checked = true;
@@ -1087,6 +1175,8 @@
       });
     }
 
+    populateFleets();
+    populateOperations();
     populateCustomers();
     populateContractors();
     restoreSaved();
